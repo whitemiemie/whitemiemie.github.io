@@ -1,0 +1,297 @@
+---
+import { Image } from 'astro:assets';
+import portrait from '../../asserts/profile-portrait.jpeg';
+import Nav from './Nav.astro';
+import Bubbles from './Bubbles.astro';
+import Typewriter from './Typewriter.astro';
+
+// 文案来自 内容.md 2.1 / 2.2
+const eyebrow = "Hello, I'm Komiu";
+const greeting = "Hey, I'm Komiu Chan.";
+const lead =
+  '我是 HELP University 的心理学学生，喜欢在心理学、AI 与创业实践之间边学边做。这里记录我做过的项目、正在打磨的技能，以及学习与生活中那些让我想留下来的片段。';
+const tags = [
+  '行为洞察',
+  '问题发现与解决',
+  'AI 辅助创造',
+  '品牌与产品实践',
+  '跨文化旅行',
+  '终身学习',
+];
+---
+
+<header class="hero">
+  <Bubbles count={22} />
+
+  <div class="hero__inner">
+    <Nav />
+
+    <div class="hero__grid" id="main">
+      <!-- 拆成 lead-in / photo / body 三块，是为了在手机上重排成
+           「先打招呼 → 再看照片 → 再读介绍」，而桌面仍是左文右图 -->
+      <div class="hero__leadin">
+        <p class="eyebrow">{eyebrow}</p>
+        <Typewriter text={greeting} hold={3} loops={1} />
+      </div>
+
+      <figure class="hero__photo">
+        <div class="hero__frame">
+          <Image
+            src={portrait}
+            alt="Komiu 在黄昏的草坡上，身后有一只卧着的小鹿"
+            widths={[360, 540, 800]}
+            sizes="(max-width: 900px) 68vw, 30vw"
+            loading="eager"
+            fetchpriority="high"
+          />
+        </div>
+      </figure>
+
+      <div class="hero__body">
+        <p class="lead">{lead}</p>
+        <ul class="tags" aria-label="我关注的方向">
+          {tags.map((t) => <li class="tag">{t}</li>)}
+        </ul>
+      </div>
+    </div>
+
+    <a class="cue" href="/#projects">
+      <span>看我的项目</span>
+      <svg width="14" height="20" viewBox="0 0 14 20" fill="none" aria-hidden="true">
+        <path
+          d="M7 1v17m0 0 5-5m-5 5-5-5"
+          stroke="currentColor"
+          stroke-width="1.4"
+          stroke-linecap="round"
+          stroke-linejoin="round"></path>
+      </svg>
+    </a>
+  </div>
+</header>
+
+<style>
+  .hero {
+    position: relative;
+    isolation: isolate;
+    min-height: 100svh;
+    display: flex;
+    overflow: hidden;
+    /* 用 CSS 复刻 background.png 的取样色，不拉伸 407px 的位图 */
+    background:
+      radial-gradient(
+        104% 80% at 0% -10%,
+        #fdfaf5 0%,
+        #fbf4ec 24%,
+        rgba(251, 244, 236, 0) 64%
+      ),
+      radial-gradient(78% 64% at 56% 114%, #78a2b3 0%, rgba(120, 162, 179, 0) 66%),
+      linear-gradient(
+        155deg,
+        #faf5ee 0%,
+        #ece9e3 24%,
+        #d6e0dd 46%,
+        #b4cad0 76%,
+        #9cbcc6 100%
+      );
+  }
+
+  .hero__inner {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 82rem;
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+    padding-bottom: clamp(1.5rem, 3vh, 2.5rem);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .hero__grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+    grid-template-areas:
+      'leadin photo'
+      'body   photo';
+    column-gap: clamp(2rem, 5vw, 5rem);
+    align-content: center;
+    padding-block: clamp(2rem, 6vh, 5rem);
+  }
+
+  /* ---------- 左：文字 ---------- */
+
+  .hero__leadin {
+    grid-area: leadin;
+    max-width: 32rem;
+  }
+
+  .hero__body {
+    grid-area: body;
+    max-width: 32rem;
+  }
+
+  .eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    font-size: var(--t-eyebrow);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--c-warm);
+    margin-bottom: 1.1rem;
+  }
+
+  .eyebrow::before {
+    content: '';
+    width: 2rem;
+    height: 1px;
+    background: currentColor;
+    opacity: 0.65;
+  }
+
+  .lead {
+    margin-top: 1.6rem;
+    max-width: 30rem;
+    font-size: var(--t-lead);
+    line-height: 1.85;
+    color: var(--c-ink-soft);
+  }
+
+  /* ---------- 关键词标签 ---------- */
+
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+    list-style: none;
+    margin: 2rem 0 0;
+    padding: 0;
+  }
+
+  .tag {
+    padding: 0.4rem 0.9rem;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--c-ink-soft);
+    background: rgba(255, 255, 255, 0.5);
+    border: 1px solid rgba(30, 46, 51, 0.09);
+    border-radius: 999px;
+    cursor: default;
+    transition:
+      transform 0.3s var(--ease),
+      border-color 0.3s var(--ease),
+      color 0.3s var(--ease),
+      background 0.3s var(--ease);
+  }
+
+  .tag:hover {
+    transform: translateY(-3px);
+    color: var(--c-ink);
+    border-color: var(--c-warm);
+    background: rgba(255, 255, 255, 0.78);
+  }
+
+  /* ---------- 右：照片 ---------- */
+
+  .hero__photo {
+    grid-area: photo;
+    margin: 0;
+    align-self: center;
+    justify-self: end;
+    width: min(100%, 26rem);
+  }
+
+  .hero__frame {
+    position: relative;
+    aspect-ratio: 4 / 5;
+    border-radius: var(--r-lg);
+    overflow: hidden;
+    background: var(--c-mist);
+    box-shadow:
+      0 1px 2px rgba(30, 46, 51, 0.06),
+      0 18px 40px -18px rgba(30, 46, 51, 0.3);
+  }
+
+  .hero__frame :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    /* 24%：让脸落在画面上三分线附近，保留眼神方向的留白 */
+    object-position: center 24%;
+  }
+
+  /* ---------- 向下引导 ---------- */
+
+  .cue {
+    align-self: start;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 0.875rem;
+    color: var(--c-ink-soft);
+    text-decoration: none;
+    padding: 0.4rem 0;
+    transition: color 0.25s var(--ease);
+  }
+
+  .cue:hover {
+    color: var(--c-ink);
+  }
+
+  .cue svg {
+    animation: nudge 2.4s var(--ease) infinite;
+  }
+
+  @keyframes nudge {
+    0%,
+    72%,
+    100% {
+      transform: translateY(0);
+      opacity: 0.55;
+    }
+    86% {
+      transform: translateY(4px);
+      opacity: 1;
+    }
+  }
+
+  /* ---------- 移动端 ---------- */
+
+  @media (max-width: 900px) {
+    /* 重排：先打招呼 → 再看照片 → 再读介绍 */
+    .hero__grid {
+      grid-template-columns: 1fr;
+      grid-template-areas:
+        'leadin'
+        'photo'
+        'body';
+      row-gap: clamp(1.25rem, 3.5vh, 2rem);
+      padding-block: clamp(1rem, 3vh, 2.5rem);
+    }
+
+    .hero__leadin,
+    .hero__body {
+      max-width: none;
+    }
+
+    /* 2.3 节：移动端 3:4 */
+    .hero__photo {
+      justify-self: start;
+      width: min(66%, 15.5rem);
+    }
+
+    .hero__frame {
+      aspect-ratio: 3 / 4;
+      border-radius: var(--r-md);
+    }
+
+    .lead {
+      margin-top: 0;
+    }
+
+    .tags {
+      margin-top: 1.25rem;
+    }
+  }
+</style>

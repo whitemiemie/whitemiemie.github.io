@@ -1,0 +1,124 @@
+---
+/**
+ * 键盘输入感的问候语。
+ *
+ * 与 内容.md 2.1 的差异（已在对话中说明，可改回）：
+ * 原稿是「无限循环打字—删除」。这里改成循环 LOOPS 次后停在完整文本，
+ * 原因是持续动的大字会一直抢走视线，访客读旁边那段介绍时会被干扰。
+ * 想改回无限循环，把 LOOPS 设为 Infinity 即可。
+ *
+ * prefers-reduced-motion 下直接显示完整文本，无光标闪烁。
+ */
+interface Props {
+  text: string;
+  /** 打完后停留几秒再删除 */
+  hold?: number;
+  /** 循环次数，Infinity 为一直循环 */
+  loops?: number;
+}
+const { text, hold = 3, loops = 3 } = Astro.props;
+---
+
+<h1 class="tw" data-text={text} data-hold={hold} data-loops={loops}>
+  <!-- 幽灵层：始终占据完整文本的尺寸，保证打字过程中换行不引起布局跳动 -->
+  <span class="tw__ghost" aria-hidden="true">{text}</span>
+  <!-- 可见层：无 JS / 无动效时即为最终态，也是屏幕阅读器与 SEO 读到的内容 -->
+  <span class="tw__live"
+    ><span class="tw__out">{text}</span><span class="tw__caret" aria-hidden="true"></span></span
+  >
+</h1>
+
+<style>
+  .tw {
+    font-family: var(--f-hand);
+    font-size: var(--t-hero);
+    font-weight: 600;
+    line-height: 1.05;
+    letter-spacing: 0.005em;
+    color: var(--c-ink);
+    margin: 0;
+    /* 两层叠在同一格：幽灵层撑开尺寸，可见层浮在其上 */
+    display: grid;
+  }
+
+  .tw__ghost,
+  .tw__live {
+    grid-area: 1 / 1;
+  }
+
+  .tw__ghost {
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .tw__caret {
+    display: inline-block;
+    width: 0.055em;
+    height: 0.78em;
+    margin-left: 0.06em;
+    vertical-align: baseline;
+    background: var(--c-warm);
+    border-radius: 2px;
+    translate: 0 0.04em;
+  }
+
+  /* 只有在 JS 接管后才闪烁，避免静态页出现一根不动的竖条 */
+  .tw[data-live='1'] .tw__caret {
+    animation: blink 1.05s steps(1, end) infinite;
+  }
+
+  @keyframes blink {
+    0%,
+    50% {
+      opacity: 1;
+    }
+    50.01%,
+    100% {
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tw__caret {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  const el = document.querySelector<HTMLElement>('.tw');
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  if (el && !still) {
+    const out = el.querySelector<HTMLElement>('.tw__out')!;
+    const text = el.dataset.text ?? '';
+    const holdMs = Number(el.dataset.hold ?? 3) * 1000;
+    const loopsRaw = el.dataset.loops ?? '3';
+    const loops = loopsRaw === 'Infinity' ? Infinity : Number(loopsRaw);
+
+    el.dataset.live = '1';
+    out.textContent = '';
+
+    const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    // 打字节奏带轻微抖动，避免机械感
+    const jitter = (base: number) => base + Math.random() * base * 0.7;
+
+    (async () => {
+      await sleep(450);
+      for (let n = 0; n < loops; n++) {
+        for (let i = 1; i <= text.length; i++) {
+          out.textContent = text.slice(0, i);
+          await sleep(jitter(text[i - 1] === ' ' ? 90 : 62));
+        }
+        // 最后一轮：停在完整文本，不再删除
+        if (n === loops - 1) break;
+        await sleep(holdMs);
+        for (let i = text.length; i >= 0; i--) {
+          out.textContent = text.slice(0, i);
+          await sleep(28);
+        }
+        await sleep(520);
+      }
+    })();
+  }
+</script>

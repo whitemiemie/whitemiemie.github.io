@@ -1,0 +1,90 @@
+---
+/**
+ * 首屏氛围层：缓缓上升的气泡。
+ * - 纯 CSS animation 驱动（无 rAF），省电、不掉帧
+ * - JS 只负责生成节点并随机化参数
+ * - prefers-reduced-motion 下完全不生成
+ * - aria-hidden，纯装饰
+ */
+interface Props {
+  /** 气泡数量 */
+  count?: number;
+}
+const { count = 22 } = Astro.props;
+---
+
+<div class="bubbles" aria-hidden="true" data-count={count}></div>
+
+<style>
+  .bubbles {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .bubbles :global(span) {
+    position: absolute;
+    bottom: -12vh;
+    border-radius: 50%;
+    background: radial-gradient(
+      circle at 32% 28%,
+      rgba(255, 255, 255, 0.85),
+      rgba(255, 255, 255, 0.28) 42%,
+      rgba(166, 193, 201, 0.16) 72%,
+      rgba(166, 193, 201, 0.05)
+    );
+    box-shadow: inset 0 0 6px rgba(255, 255, 255, 0.6);
+    animation-name: rise;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+    will-change: transform, opacity;
+  }
+
+  @keyframes rise {
+    0% {
+      transform: translate3d(0, 0, 0) scale(0.85);
+      opacity: 0;
+    }
+    12% {
+      opacity: 1;
+    }
+    82% {
+      opacity: 1;
+    }
+    100% {
+      transform: translate3d(var(--drift, 14px), -118vh, 0) scale(1);
+      opacity: 0;
+    }
+  }
+</style>
+
+<script>
+  const host = document.querySelector<HTMLElement>('.bubbles');
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  if (host && !still) {
+    const count = Number(host.dataset.count ?? 22);
+    const frag = document.createDocumentFragment();
+
+    for (let i = 0; i < count; i++) {
+      const b = document.createElement('span');
+      // 小气泡为主，少量大气泡制造层次
+      const size = i % 7 === 0 ? rand(34, 58) : rand(7, 26);
+      const dur = rand(22, 46); // 慢，不抢注意力
+      b.style.width = `${size}px`;
+      b.style.height = `${size}px`;
+      b.style.left = `${rand(2, 96)}%`;
+      b.style.animationDuration = `${dur}s`;
+      b.style.animationDelay = `${-rand(0, dur)}s`; // 负延迟：首屏立刻有分布
+      b.style.setProperty('--drift', `${rand(-40, 40)}px`);
+      frag.appendChild(b);
+    }
+    host.appendChild(frag);
+  }
+
+  function rand(min: number, max: number) {
+    return Math.random() * (max - min) + min;
+  }
+</script>

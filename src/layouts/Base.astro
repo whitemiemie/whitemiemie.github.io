@@ -1,0 +1,109 @@
+---
+import '../styles/tokens.css';
+
+interface Props {
+  title: string;
+  description: string;
+}
+const { title, description } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+---
+
+<!doctype html>
+<html lang="zh-Hans">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+
+    <!-- 社交分享（13.1 节） -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="你好，我是 Komiu" />
+    <meta property="og:description" content="在心理学、AI 与真实生活之间，寻找新的连接。" />
+    <meta property="og:url" content={canonical} />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <!-- 首屏手写体：预加载，避免问候语闪烁 -->
+    <link
+      rel="preload"
+      href="/fonts/caveat-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+  </head>
+  <body>
+    <a class="skip" href="#main">跳到主要内容</a>
+    <slot />
+
+    <!--
+      入场动画：任何带 data-reveal 的元素滚动进视口时淡入上浮。
+      默认不隐藏内容——只有 JS 确认可以做动画后才加 .reveal-on，
+      所以无 JS 或「减少动态」时内容始终可见。
+    -->
+    <script is:inline>
+      (() => {
+        const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (still || !('IntersectionObserver' in window)) return;
+
+        document.documentElement.classList.add('reveal-on');
+
+        const io = new IntersectionObserver(
+          (entries) => {
+            for (const e of entries) {
+              if (!e.isIntersecting) continue;
+              e.target.setAttribute('data-reveal', 'in');
+              io.unobserve(e.target);
+            }
+          },
+          { rootMargin: '0px 0px -12% 0px' }
+        );
+
+        const targets = document.querySelectorAll('[data-reveal]');
+        for (const el of targets) io.observe(el);
+
+        // 兜底：动画只是锦上添花，绝不能让内容读不到。
+        // 若 8 秒内某个元素仍未被触发（脚本出错、观察器异常、被扩展干扰），
+        // 直接放弃动画把内容全部显示出来。
+        setTimeout(() => {
+          io.disconnect();
+          for (const el of targets) el.setAttribute('data-reveal', 'in');
+        }, 8000);
+      })();
+    </script>
+
+    <style is:global>
+      .reveal-on [data-reveal] {
+        opacity: 0;
+        transform: translateY(12px);
+        transition:
+          opacity 0.6s var(--ease) var(--d, 0ms),
+          transform 0.6s var(--ease) var(--d, 0ms);
+      }
+
+      .reveal-on [data-reveal='in'] {
+        opacity: 1;
+        transform: none;
+      }
+    </style>
+
+    <style>
+      .skip {
+        position: absolute;
+        left: -9999px;
+        top: 0;
+        z-index: 100;
+        padding: 0.6rem 1rem;
+        background: var(--c-ink);
+        color: var(--c-cream);
+        border-radius: 0 0 var(--r-sm) 0;
+        text-decoration: none;
+      }
+      .skip:focus {
+        left: 0;
+      }
+    </style>
+  </body>
+</html>

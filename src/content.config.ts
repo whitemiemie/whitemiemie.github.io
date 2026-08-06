@@ -1,0 +1,35 @@
+import { defineCollection, z } from 'astro:content';
+import { glob } from 'astro/loaders';
+
+/**
+ * 项目集合。
+ * frontmatter = 首页卡片用的结构化字段；正文 = 详情页的完整案例。
+ * 两处共用同一份文件，避免首页与详情页口径漂移（内容.md 16.3）。
+ */
+const projects = defineCollection({
+  loader: glob({ pattern: '*.md', base: './src/content/projects' }),
+  schema: z.object({
+    /** 首页排序，小的在前 */
+    order: z.number(),
+    /** 项目正式名 */
+    name: z.string(),
+    /** 展示标题：短而有画面 */
+    headline: z.string(),
+    /** 一句话概述 */
+    summary: z.string(),
+    /** 我的角色（首页要突出） */
+    role: z.string(),
+    period: z.string(),
+    /** 严格区分阶段，不把计划写成成果（内容.md 13） */
+    status: z.enum(['进行中', '概念验证中', '已上线']),
+    /** 一条最想让人带走的收获（首页要突出） */
+    learned: z.string(),
+    /** 封面图，没有就不渲染图位，不放占位图 */
+    cover: z.string().optional(),
+    coverAlt: z.string().optional(),
+    /** 对外可公开的链接，未确认前留空 */
+    link: z.string().url().optional(),
+  }),
+});
+
+export const collections = { projects };

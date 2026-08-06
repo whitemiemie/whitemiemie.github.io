@@ -1,0 +1,24 @@
+---
+import Base from '../layouts/Base.astro';
+import Hero from '../components/Hero.astro';
+import Projects from '../components/Projects.astro';
+import About from '../components/About.astro';
+import Contact from '../components/Contact.astro';
+import Footer from '../components/Footer.astro';
+---
+
+<Base
+  title="Komiu — 心理学、AI 与生活探索"
+  description="Komiu 的个人网站，记录心理学学习、AI 产品实践、家族珠宝品牌重构与数字化经营，以及旅行、摄影和手作中的观察。"
+>
+  <Hero />
+
+  <main>
+    <Projects />
+    {/* 02 笔记 与 03 生活切片 待填充；填完后这里的分区编号会连上 */}
+    <About />
+    <Contact />
+  </main>
+
+  <Footer />
+</Base>

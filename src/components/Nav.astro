@@ -1,0 +1,102 @@
+---
+// 用绝对锚点，这样导航在首页和项目详情页都能用
+const links = [
+  { href: '/#projects', label: '项目' },
+  { href: '/#notes', label: '笔记' },
+  { href: '/#life', label: '生活切片' },
+  { href: '/#about', label: '关于我' },
+  { href: '/#contact', label: '打个招呼' },
+];
+---
+
+<nav class="nav" aria-label="主导航">
+  <a class="nav__sig" href="/" aria-label="回到首页">Komiu</a>
+  <ul class="nav__list">
+    {
+      links.map((l) => (
+        <li>
+          <a href={l.href}>{l.label}</a>
+        </li>
+      ))
+    }
+  </ul>
+</nav>
+
+<style>
+  .nav {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: clamp(1.25rem, 2.5vw, 2rem) 0;
+  }
+
+  .nav__sig {
+    font-family: var(--f-hand);
+    font-size: 1.75rem;
+    font-weight: 600;
+    text-decoration: none;
+    color: var(--c-ink);
+    line-height: 1;
+  }
+
+  .nav__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: clamp(1rem, 2.2vw, 2.25rem);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    font-size: 0.9375rem;
+  }
+
+  .nav__list a {
+    position: relative;
+    text-decoration: none;
+    color: var(--c-ink-soft);
+    padding-block: 0.25rem;
+    transition: color 0.25s var(--ease);
+  }
+
+  /* 下划线从左展开，只在 hover/focus 时出现 */
+  .nav__list a::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: 1.5px;
+    background: var(--c-warm);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.32s var(--ease);
+  }
+
+  .nav__list a:hover,
+  .nav__list a:focus-visible {
+    color: var(--c-ink);
+  }
+
+  .nav__list a:hover::after,
+  .nav__list a:focus-visible::after {
+    transform: scaleX(1);
+  }
+
+  @media (max-width: 640px) {
+    .nav {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.5rem;
+      padding: 1rem 0 0.5rem;
+    }
+    .nav__sig {
+      font-size: 1.5rem;
+    }
+    .nav__list {
+      font-size: 0.875rem;
+      gap: 1rem;
+    }
+  }
+</style>

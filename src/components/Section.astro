@@ -1,0 +1,66 @@
+---
+/** 全站分区外壳：统一节奏、标题层级和最大宽度 */
+interface Props {
+  id: string;
+  index: string;
+  title: string;
+  lead?: string;
+}
+const { id, index, title, lead } = Astro.props;
+---
+
+<section class="section" id={id}>
+  <div class="section__head">
+    <p class="section__index">{index}</p>
+    <h2 class="section__title">{title}</h2>
+    {lead && <p class="section__lead">{lead}</p>}
+  </div>
+  <slot />
+</section>
+
+<style>
+  .section {
+    max-width: 82rem;
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+    padding-block: var(--stack);
+    scroll-margin-top: 2rem;
+  }
+
+  .section__head {
+    display: grid;
+    grid-template-columns: 4rem minmax(0, 1fr);
+    align-items: baseline;
+    column-gap: 1rem;
+    margin-bottom: clamp(2.5rem, 5vw, 4rem);
+  }
+
+  .section__index {
+    font-size: 0.8125rem;
+    letter-spacing: 0.14em;
+    color: var(--c-ink-faint);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .section__title {
+    font-size: clamp(1.5rem, 1.1rem + 1.6vw, 2.25rem);
+    letter-spacing: 0.01em;
+  }
+
+  .section__lead {
+    grid-column: 2;
+    margin-top: 0.75rem;
+    max-width: var(--measure);
+    color: var(--c-ink-soft);
+  }
+
+  @media (max-width: 640px) {
+    .section__head {
+      grid-template-columns: 1fr;
+      row-gap: 0.35rem;
+    }
+    .section__lead {
+      grid-column: 1;
+    }
+  }
+</style>

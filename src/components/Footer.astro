@@ -1,0 +1,64 @@
+---
+import { site } from '../data/site';
+const year = new Date().getFullYear();
+---
+
+<footer class="foot">
+  <div class="foot__inner">
+    <!-- 内容.md 12.3：首版不做独立 Logo，用「Komiu」文字签名 -->
+    <p class="sig">Komiu</p>
+    <p class="meta">
+      {site.nameZh} · {site.nameEn}
+      <span class="sep">·</span>
+      {site.location}
+      <span class="sep">·</span>
+      {site.timezone}
+    </p>
+    <p class="rights">© {year}</p>
+  </div>
+</footer>
+
+<style>
+  .foot {
+    border-top: 1px solid rgba(30, 46, 51, 0.08);
+  }
+
+  .foot__inner {
+    max-width: 82rem;
+    margin-inline: auto;
+    padding: 2.5rem var(--gutter) 3rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.75rem 2rem;
+  }
+
+  .sig {
+    font-family: var(--f-hand);
+    font-size: 1.5rem;
+    line-height: 1;
+  }
+
+  .meta {
+    font-size: 0.8125rem;
+    color: var(--c-ink-faint);
+  }
+
+  .sep {
+    margin-inline: 0.35rem;
+    opacity: 0.6;
+  }
+
+  .rights {
+    margin-left: auto;
+    font-size: 0.8125rem;
+    color: var(--c-ink-faint);
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (max-width: 640px) {
+    .rights {
+      margin-left: 0;
+    }
+  }
+</style>

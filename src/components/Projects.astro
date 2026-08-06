@@ -1,0 +1,304 @@
+---
+import { getCollection } from 'astro:content';
+import Section from './Section.astro';
+
+const projects = (await getCollection('projects')).sort(
+  (a, b) => a.data.order - b.data.order
+);
+
+// 状态用不同的颜色 + 不同的圆点形状表达，不只靠颜色（内容.md 13）
+const statusClass: Record<string, string> = {
+  已上线: 'live',
+  进行中: 'wip',
+  概念验证中: 'poc',
+};
+---
+
+<Section
+  id="projects"
+  index="01"
+  title="项目"
+  lead="三件正在进行中的事。每一件我都写下了当时要解决的问题、我负责什么，以及做完之后想法有什么变化。"
+>
+  <ol class="list">
+    {
+      projects.map((p, i) => (
+        <li class="item">
+          <a class="item__link" href={`/projects/${p.id}/`}>
+            <div class="item__side">
+              <span class="item__num">{String(i + 1).padStart(2, '0')}</span>
+              <span class={`badge badge--${statusClass[p.data.status]}`}>{p.data.status}</span>
+              <span class="item__period">{p.data.period}</span>
+            </div>
+
+            <div class="item__main">
+              <h3 class="item__headline">{p.data.headline}</h3>
+              <p class="item__name">{p.data.name}</p>
+              <p class="item__summary">{p.data.summary}</p>
+
+              <p class="item__role">
+                <span class="label">我的角色</span>
+                {p.data.role}
+              </p>
+
+              <blockquote class="learned">
+                <span class="label">我学到的</span>
+                <p>{p.data.learned}</p>
+              </blockquote>
+
+              <span class="item__more">
+                查看完整案例
+                <svg width="16" height="10" viewBox="0 0 16 10" fill="none" aria-hidden="true">
+                  <path
+                    d="M1 5h13m0 0-4-4m4 4-4 4"
+                    stroke="currentColor"
+                    stroke-width="1.3"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </span>
+            </div>
+
+            {/* 没有封面就不渲染图位，不放占位图（内容.md 14.2） */}
+            {
+              p.data.cover && (
+                <div class="item__cover">
+                  <img src={p.data.cover} alt={p.data.coverAlt ?? ''} loading="lazy" />
+                </div>
+              )
+            }
+          </a>
+        </li>
+      ))
+    }
+  </ol>
+</Section>
+
+<style>
+  .list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .item + .item {
+    border-top: 1px solid rgba(30, 46, 51, 0.1);
+  }
+
+  .item__link {
+    display: grid;
+    grid-template-columns: 9rem minmax(0, 1fr);
+    column-gap: clamp(1.5rem, 4vw, 4rem);
+    align-items: start;
+    padding-block: clamp(2rem, 4vw, 3rem);
+    text-decoration: none;
+    color: inherit;
+    transition: background 0.3s var(--ease);
+  }
+
+  /* hover 时整行有一层极淡的暖底，范围略超出内容边界 */
+  .item__link:hover,
+  .item__link:focus-visible {
+    background: rgba(255, 255, 255, 0.55);
+    box-shadow: 0 0 0 clamp(0.75rem, 2vw, 1.5rem) rgba(255, 255, 255, 0.55);
+  }
+
+  /* ---------- 左栏：序号 / 状态 / 时间 ---------- */
+
+  .item__side {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.65rem;
+    padding-top: 0.35rem;
+  }
+
+  .item__num {
+    font-size: 0.8125rem;
+    letter-spacing: 0.14em;
+    color: var(--c-ink-faint);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.2rem 0.6rem;
+    font-size: 0.75rem;
+    line-height: 1.6;
+    border-radius: 999px;
+    border: 1px solid currentColor;
+  }
+
+  /* 状态不只靠颜色区分，前面还有一个形状不同的圆点 */
+  .badge::before {
+    content: '';
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  /* 已上线：实心点 */
+  .badge--live {
+    color: #3f7a63;
+  }
+
+  /* 进行中：空心点 */
+  .badge--wip {
+    color: var(--c-warm);
+  }
+
+  .badge--wip::before {
+    background: none;
+    border: 1.5px solid currentColor;
+  }
+
+  /* 概念验证中：虚线描边，视觉上最轻，如实反映阶段最早 */
+  .badge--poc {
+    color: var(--c-ink-faint);
+    border-style: dashed;
+  }
+
+  .badge--poc::before {
+    background: none;
+    border: 1.5px dashed currentColor;
+  }
+
+  .item__period {
+    font-size: 0.8125rem;
+    color: var(--c-ink-faint);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 有封面时让出第三栏；没有时正文自动补满，不留突兀的空白 */
+  .item__link:has(.item__cover) {
+    grid-template-columns: 9rem minmax(0, 1fr) minmax(0, 20rem);
+  }
+
+  .item__cover {
+    aspect-ratio: 4 / 3;
+    border-radius: var(--r-md);
+    overflow: hidden;
+    background: var(--c-mist);
+  }
+
+  .item__cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.6s var(--ease);
+  }
+
+  .item__link:hover .item__cover img {
+    transform: scale(1.03);
+  }
+
+  /* ---------- 右栏：内容 ---------- */
+
+  .item__headline {
+    display: inline;
+    font-size: clamp(1.1875rem, 1rem + 0.8vw, 1.625rem);
+    background-image: linear-gradient(var(--c-warm), var(--c-warm));
+    background-repeat: no-repeat;
+    background-size: 0% 1.5px;
+    background-position: 0 100%;
+    transition: background-size 0.4s var(--ease);
+  }
+
+  .item__link:hover .item__headline,
+  .item__link:focus-visible .item__headline {
+    background-size: 100% 1.5px;
+  }
+
+  .item__name {
+    margin-top: 0.6rem;
+    font-size: 0.875rem;
+    letter-spacing: 0.02em;
+    color: var(--c-ink-faint);
+  }
+
+  .item__summary {
+    margin-top: 0.9rem;
+    max-width: var(--measure);
+    color: var(--c-ink-soft);
+  }
+
+  .label {
+    display: block;
+    font-size: 0.75rem;
+    letter-spacing: 0.12em;
+    color: var(--c-ink-faint);
+    margin-bottom: 0.25rem;
+  }
+
+  .item__role {
+    margin-top: 1.4rem;
+    font-size: 0.9375rem;
+  }
+
+  .learned {
+    margin: 1.25rem 0 0;
+    padding-left: 1rem;
+    border-left: 2px solid var(--c-warm-soft);
+    max-width: var(--measure);
+  }
+
+  .learned p {
+    font-size: 0.9375rem;
+    line-height: 1.8;
+  }
+
+  .item__more {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 1.6rem;
+    font-size: 0.875rem;
+    color: var(--c-ink-soft);
+  }
+
+  .item__more svg {
+    transition: transform 0.35s var(--ease);
+  }
+
+  .item__link:hover .item__more,
+  .item__link:focus-visible .item__more {
+    color: var(--c-warm);
+  }
+
+  .item__link:hover .item__more svg,
+  .item__link:focus-visible .item__more svg {
+    transform: translateX(5px);
+  }
+
+  /* ---------- 移动端 ---------- */
+
+  @media (max-width: 760px) {
+    .item__link {
+      grid-template-columns: 1fr;
+      row-gap: 1rem;
+    }
+
+    .item__side {
+      flex-direction: row;
+      align-items: center;
+      gap: 0.75rem;
+      padding-top: 0;
+    }
+
+    .item__num {
+      display: none;
+    }
+
+    .item__link:has(.item__cover) {
+      grid-template-columns: 1fr;
+    }
+
+    .item__cover {
+      max-width: 20rem;
+    }
+  }
+</style>
