@@ -1,28 +1,31 @@
 ---
 import { getCollection } from 'astro:content';
 import Section from './Section.astro';
+import type { Lang } from '../i18n/ui';
+import { useTranslations, localizedHref } from '../i18n/utils';
 
-const projects = (await getCollection('projects')).sort(
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = useTranslations(lang);
+
+const projects = (await getCollection('projects', ({ id }) => id.startsWith(`${lang}/`))).sort(
   (a, b) => a.data.order - b.data.order
 );
-
-// 状态用不同的颜色 + 不同的圆点形状表达，不只靠颜色（内容.md 13）
-const statusClass: Record<string, string> = {
-  已上线: 'live',
-  进行中: 'wip',
-  概念验证中: 'poc',
-};
+// 集合 id 形如 "en/chinsoon"，去掉语言前缀得到跨语言共用的 slug
+const slugOf = (id: string) => id.slice(lang.length + 1);
 ---
 
-<Section id="projects" index="01" title="项目">
+<Section id="projects" index="01" title={t('projects.title')}>
   <ol class="list">
     {
       projects.map((p, i) => (
         <li class="item">
-          <a class="item__link" href={`/projects/${p.id}/`}>
+          <a class="item__link" href={localizedHref(lang, `/projects/${slugOf(p.id)}/`)}>
             <div class="item__side">
               <span class="item__num">{String(i + 1).padStart(2, '0')}</span>
-              <span class={`badge badge--${statusClass[p.data.status]}`}>{p.data.status}</span>
+              <span class={`badge badge--${p.data.status}`}>{t(`status.${p.data.status}` as const)}</span>
               <span class="item__period">{p.data.period}</span>
             </div>
 
@@ -32,17 +35,17 @@ const statusClass: Record<string, string> = {
               <p class="item__summary">{p.data.summary}</p>
 
               <p class="item__role">
-                <span class="label">我的角色</span>
+                <span class="label">{t('projects.roleLabel')}</span>
                 {p.data.role}
               </p>
 
               <blockquote class="learned">
-                <span class="label">我学到的</span>
+                <span class="label">{t('projects.learnedLabel')}</span>
                 <p>{p.data.learned}</p>
               </blockquote>
 
               <span class="item__more">
-                查看完整案例
+                {t('projects.more')}
                 <svg width="16" height="10" viewBox="0 0 16 10" fill="none" aria-hidden="true">
                   <path
                     d="M1 5h13m0 0-4-4m4 4-4 4"

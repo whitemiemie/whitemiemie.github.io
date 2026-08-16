@@ -4,27 +4,27 @@ import portrait from '../../asserts/profile-portrait.jpeg';
 import Nav from './Nav.astro';
 import Bubbles from './Bubbles.astro';
 import Typewriter from './Typewriter.astro';
+import type { Lang } from '../i18n/ui';
+import { useTranslations, localizedHref } from '../i18n/utils';
 
-// 文案来自 内容.md 2.1 / 2.2
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = useTranslations(lang);
+
+// 问候语按用户要求三语保持一致，不跟随 lang 翻译
 // 换行由 \n 控制，Typewriter 内用 white-space: pre-line 渲染
 const greeting = 'Hello, I am\nKomiu Chan';
-const lead =
-  '我是 HELP University 的心理学学生，喜欢在心理学、AI 与创业实践之间边学边做。这里记录我做过的项目、正在打磨的技能，以及学习与生活中那些让我想留下来的片段。';
-const tags = [
-  '行为洞察',
-  '问题发现与解决',
-  'AI 辅助创造',
-  '品牌与产品实践',
-  '跨文化旅行',
-  '终身学习',
-];
+const lead = t('hero.lead');
+const tags = t('hero.tags');
 ---
 
 <header class="hero">
   <Bubbles count={22} />
 
   <div class="hero__inner">
-    <Nav />
+    <Nav lang={lang} currentPath="/" />
 
     <div class="hero__grid" id="main">
       <!-- 拆成 lead-in / photo / body 三块，是为了在手机上重排成
@@ -37,7 +37,7 @@ const tags = [
         <div class="hero__frame">
           <Image
             src={portrait}
-            alt="Komiu 在黄昏的草坡上，身后有一只卧着的小鹿"
+            alt={t('hero.photoAlt')}
             widths={[360, 540, 800]}
             sizes="(max-width: 900px) 68vw, 30vw"
             loading="eager"
@@ -48,14 +48,14 @@ const tags = [
 
       <div class="hero__body">
         <p class="lead">{lead}</p>
-        <ul class="tags" aria-label="我关注的方向">
-          {tags.map((t) => <li class="tag">{t}</li>)}
+        <ul class="tags" aria-label={t('hero.tagsAria')}>
+          {tags.map((tag) => <li class="tag">{tag}</li>)}
         </ul>
       </div>
     </div>
 
-    <a class="cue" href="/#projects">
-      <span>看我的项目</span>
+    <a class="cue" href={localizedHref(lang, '/#projects')}>
+      <span>{t('hero.cue')}</span>
       <svg width="14" height="20" viewBox="0 0 14 20" fill="none" aria-hidden="true">
         <path
           d="M7 1v17m0 0 5-5m-5 5-5-5"

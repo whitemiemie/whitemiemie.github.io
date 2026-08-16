@@ -1,33 +1,28 @@
 ---
 import Section from './Section.astro';
+import type { Lang } from '../i18n/ui';
+import { useTranslations } from '../i18n/utils';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = useTranslations(lang);
 
 // 文案基于 内容.md 6.2，正文压缩到 300 字上下，只留还站得住的那几件事
-const paragraphs = [
-  '「人为什么会这样想、这样选？」——这个问题我从小追着问，一路问进了心理学，也问进了产品、品牌和 AI。',
-  '我在 HELP University 读心理学，同时和家里一起经营 Chin Soon Jewellery——一家从 1993 年开到今天的三代珠宝店。我做的事是把它从柜台带进一整套线上经营：品牌、产品、包装打样、供应商协作，再用 AI 把这些沉淀成可复用的方法。它让我很具体地琢磨一件事：信任到底是怎么被建立起来的。',
-  '我也在做自己的产品，从儿童故事陪伴到个人助理。我享受发现问题、追问边界，再把想法做成能用的原型。AI 是我正在学的工具，但我更在意工具背后的判断：为谁解决问题，什么不该被自动化。',
-  '剩下的时间给旅行、阅读、摄影和手作。旅行让我看见别的活法，摄影让我留意容易错过的细节，手作练耐心。妈妈说我「什么都要学」，大概会一直这样。',
-];
-
+const paragraphs = t('about.paragraphs');
 // 内容.md 6.3：能力方向，不冒充正式技能等级，不做百分比进度条
-const abilities = [
-  '从真实情境中发现和定义问题',
-  '梳理产品定位、用户角色、信息结构与业务规则',
-  '将品牌策略延伸到产品、包装、供应商协作与线上运营',
-  '将品牌故事转化为内容和数字体验',
-  '借助 AI 完成研究、原型、编程与迭代，并把高频方法沉淀成可复用的 Skill',
-  '在心理学、产品和生活观察之间建立连接',
-];
+const abilities = t('about.abilities');
 ---
 
-<Section id="about" index="04" title="关于我">
+<Section id="about" index="04" title={t('about.title')}>
   <div class="about">
     <div class="about__prose">
-      {paragraphs.map((t, i) => <p data-reveal style={`--d:${i * 70}ms`}>{t}</p>)}
+      {paragraphs.map((p, i) => <p data-reveal style={`--d:${i * 70}ms`}>{p}</p>)}
     </div>
 
     <aside class="about__side">
-      <h3 class="side__title">我正在做的事</h3>
+      <h3 class="side__title">{t('about.sideTitle')}</h3>
       <ul class="abilities">
         {
           abilities.map((a, i) => (

@@ -7,7 +7,7 @@ import { glob } from 'astro/loaders';
  * 两处共用同一份文件，避免首页与详情页口径漂移（内容.md 16.3）。
  */
 const projects = defineCollection({
-  loader: glob({ pattern: '*.md', base: './src/content/projects' }),
+  loader: glob({ pattern: '**/*.md', base: './src/content/projects' }),
   schema: z.object({
     /** 首页排序，小的在前 */
     order: z.number(),
@@ -20,8 +20,8 @@ const projects = defineCollection({
     /** 我的角色（首页要突出） */
     role: z.string(),
     period: z.string(),
-    /** 严格区分阶段，不把计划写成成果（内容.md 13） */
-    status: z.enum(['进行中', '概念验证中', '已上线']),
+    /** 严格区分阶段，不把计划写成成果（内容.md 13）；文案在 src/i18n/ui.ts 按语言翻译 */
+    status: z.enum(['wip', 'poc', 'live']),
     /** 一条最想让人带走的收获（首页要突出） */
     learned: z.string(),
     /** 封面图，没有就不渲染图位，不放占位图 */

@@ -1,5 +1,13 @@
 ---
 import Section from './Section.astro';
+import type { Lang } from '../i18n/ui';
+import { useTranslations } from '../i18n/utils';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = useTranslations(lang);
 
 /*
   笔记区的定位来自 内容.md 4.1：它是「个人课程资料仓库」，不是博客。
@@ -9,38 +17,10 @@ import Section from './Section.astro';
   但不生成空白章节页——所以下面的卡片现在都不是链接，
   等某门课整理到可读，再把 href 加上、状态改成「可阅读」。
 */
-const courses = [
-  {
-    code: '9.00',
-    title: 'Introduction to Psychology',
-    titleZh: '心理学导论',
-    scope: '研究方法、神经与认知基础、记忆与学习、发展与社会心理。和我在 HELP 的专业课互相对照着看。',
-    source: 'MIT OpenCourseWare',
-    mode: '公开课自学',
-    lang: '中文笔记 / 英文原始材料',
-    open: '只公开我自己写的整理与反思',
-    status: '整理中',
-  },
-  {
-    code: '6.1010（原 6.009）',
-    title: 'Fundamentals of Programming',
-    titleZh: '程序设计基础',
-    scope: 'Python 实验为主：递归、数据抽象、图搜索、解释器。想把「能把想法做成原型」这件事变得更扎实。',
-    source: 'MIT OpenCourseWare',
-    mode: '公开课自学',
-    lang: '中文笔记 / 英文原始材料',
-    open: '只公开我自己写的整理与反思',
-    status: '整理中',
-  },
-];
+const courses = t('notes.courses');
 ---
 
-<Section
-  id="notes"
-  index="02"
-  title="笔记"
-  lead="这里是我自己的课程资料库，先为了方便回看，其次才给别人看。只放已经整理过的内容，不预设选题、不凑更新。"
->
+<Section id="notes" index="02" title={t('notes.title')} lead={t('notes.lead')}>
   <ul class="courses">
     {
       courses.map((c, i) => (
@@ -51,38 +31,36 @@ const courses = [
           </div>
 
           <h3 class="course__title">{c.title}</h3>
-          <p class="course__zh">{c.titleZh}</p>
+          {c.titleZh && <p class="course__zh">{c.titleZh}</p>}
           <p class="course__scope">{c.scope}</p>
 
           <dl class="facts">
             <div>
-              <dt>来源</dt>
+              <dt>{t('notes.sourceLabel')}</dt>
               <dd>{c.source}</dd>
             </div>
             <div>
-              <dt>学习方式</dt>
+              <dt>{t('notes.modeLabel')}</dt>
               <dd>{c.mode}</dd>
             </div>
             <div>
-              <dt>笔记语言</dt>
+              <dt>{t('notes.langLabel')}</dt>
               <dd>{c.lang}</dd>
             </div>
             <div>
-              <dt>公开范围</dt>
+              <dt>{t('notes.openLabel')}</dt>
               <dd>{c.open}</dd>
             </div>
           </dl>
 
-          <p class="course__pending">整理完成后在这里开放阅读</p>
+          <p class="course__pending">{t('notes.pending')}</p>
         </li>
       ))
     }
   </ul>
 
   {/* 内容.md 4.1：必须写清楚资料性质，避免被读成「在 MIT 修过课」 */}
-  <p class="note">
-    标注为公开课自学的课程，是我按公开课程材料自己学习的记录，不代表在对应机构正式修读。笔记只包含我本人撰写的整理与反思，引用处保留来源。
-  </p>
+  <p class="note">{t('notes.disclaimer')}</p>
 </Section>
 
 <style>

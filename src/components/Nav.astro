@@ -1,25 +1,54 @@
 ---
+import { languages, type Lang } from '../i18n/ui';
+import { useTranslations, localizedHref } from '../i18n/utils';
+
+interface Props {
+  lang: Lang;
+  /** 当前页面「不带语言前缀」的路径，给语言切换器算兄弟语言的链接用，如 '/' 或 '/projects/chinsoon/' */
+  currentPath?: string;
+}
+const { lang, currentPath = '/' } = Astro.props;
+const t = useTranslations(lang);
+
 // 用绝对锚点，这样导航在首页和项目详情页都能用
 const links = [
-  { href: '/#projects', label: '项目' },
-  { href: '/#notes', label: '笔记' },
-  { href: '/#life', label: '生活切片' },
-  { href: '/#about', label: '关于我' },
-  { href: '/#contact', label: '打个招呼' },
+  { href: '/#projects', label: t('nav.projects') },
+  { href: '/#notes', label: t('nav.notes') },
+  { href: '/#life', label: t('nav.life') },
+  { href: '/#about', label: t('nav.about') },
+  { href: '/#contact', label: t('nav.contact') },
 ];
+
+const langKeys = Object.keys(languages) as Lang[];
 ---
 
-<nav class="nav" aria-label="主导航">
-  <a class="nav__sig" href="/" aria-label="回到首页">Komiu</a>
-  <ul class="nav__list">
-    {
-      links.map((l) => (
-        <li>
-          <a href={l.href}>{l.label}</a>
-        </li>
-      ))
-    }
-  </ul>
+<nav class="nav" aria-label={t('nav.ariaLabel')}>
+  <a class="nav__sig" href={localizedHref(lang, '/')} aria-label={t('nav.homeAria')}>Komiu</a>
+  <div class="nav__right">
+    <ul class="nav__list">
+      {
+        links.map((l) => (
+          <li>
+            <a href={localizedHref(lang, l.href)}>{l.label}</a>
+          </li>
+        ))
+      }
+    </ul>
+    <ul class="nav__lang" aria-label={t('nav.langSwitcherAria')}>
+      {
+        langKeys.map((key) => (
+          <li>
+            <a
+              href={localizedHref(key, currentPath)}
+              aria-current={key === lang ? 'true' : undefined}
+            >
+              {languages[key]}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
 </nav>
 
 <style>
@@ -40,6 +69,13 @@ const links = [
     text-decoration: none;
     color: var(--c-ink);
     line-height: 1;
+  }
+
+  .nav__right {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: clamp(1rem, 2.5vw, 2rem);
   }
 
   .nav__list {
@@ -84,6 +120,34 @@ const links = [
     transform: scaleX(1);
   }
 
+  /* ---------- 语言切换 ---------- */
+
+  .nav__lang {
+    display: flex;
+    gap: 0.6rem;
+    list-style: none;
+    margin: 0;
+    padding: 0.15rem 0 0.15rem 0.6rem;
+    font-size: 0.8125rem;
+    border-left: 1px solid rgba(30, 46, 51, 0.14);
+  }
+
+  .nav__lang a {
+    text-decoration: none;
+    color: var(--c-ink-faint);
+    transition: color 0.25s var(--ease);
+  }
+
+  .nav__lang a:hover,
+  .nav__lang a:focus-visible {
+    color: var(--c-ink);
+  }
+
+  .nav__lang a[aria-current='true'] {
+    color: var(--c-warm);
+    font-weight: 600;
+  }
+
   @media (max-width: 640px) {
     .nav {
       flex-direction: column;
@@ -94,9 +158,16 @@ const links = [
     .nav__sig {
       font-size: 1.5rem;
     }
+    .nav__right {
+      gap: 0.75rem;
+    }
     .nav__list {
       font-size: 0.875rem;
       gap: 1rem;
+    }
+    .nav__lang {
+      padding-left: 0;
+      border-left: 0;
     }
   }
 </style>

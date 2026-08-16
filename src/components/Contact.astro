@@ -1,13 +1,21 @@
 ---
 import Section from './Section.astro';
 import { site, publicChannels } from '../data/site';
+import type { Lang } from '../i18n/ui';
+import { useTranslations } from '../i18n/utils';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = useTranslations(lang);
 
 // 文案来自 内容.md 7.1
-const title = '也许我们可以聊聊';
-const body =
-  '如果你正在做与心理学、AI 或旅行有关的事情，或者只是想交换一个有趣的问题，欢迎写信给我。';
+const title = t('contact.title');
+const body = t('contact.body');
 // 内容.md 7.2：希望收到的联系类型
-const welcome = ['项目合作', '实习或工作机会', '跨学科交流', '创业与品牌交流'];
+const welcome = t('contact.welcome');
+const copyStatus = t('contact.copyStatus')(site.email);
 ---
 
 <Section id="contact" index="05" title={title}>
@@ -17,7 +25,7 @@ const welcome = ['项目合作', '实习或工作机会', '跨学科交流', '�
 
       <div class="actions">
         <a class="btn" href={`mailto:${site.email}`}>
-          写封邮件
+          {t('contact.button')}
           <svg width="16" height="10" viewBox="0 0 16 10" fill="none" aria-hidden="true">
             <path
               d="M1 5h13m0 0-4-4m4 4-4 4"
@@ -29,14 +37,22 @@ const welcome = ['项目合作', '实习或工作机会', '跨学科交流', '�
         </a>
 
         <!-- 有些人不用系统邮件客户端，给一个复制入口 -->
-        <button class="copy" type="button" data-email={site.email}>
+        <button
+          class="copy"
+          type="button"
+          data-email={site.email}
+          data-hint={t('contact.copyHint')}
+          data-done-text={t('contact.copyDone')}
+          data-copied-status={copyStatus}
+          data-fail-status={t('contact.copyFail')}
+        >
           <span class="copy__text">{site.email}</span>
-          <span class="copy__hint" aria-hidden="true">点击复制</span>
+          <span class="copy__hint" aria-hidden="true">{t('contact.copyHint')}</span>
         </button>
         <span class="sr-only" role="status" aria-live="polite" id="copy-status"></span>
       </div>
 
-      <ul class="welcome" aria-label="欢迎的联系类型">
+      <ul class="welcome" aria-label={t('contact.welcomeAria')}>
         {welcome.map((w) => <li>{w}</li>)}
       </ul>
     </div>
@@ -56,7 +72,7 @@ const welcome = ['项目合作', '实习或工作机会', '跨学科交流', '�
           ))
         }
         <div class="channel">
-          <dt>常驻</dt>
+          <dt>{t('contact.resident')}</dt>
           <dd>
             {site.location}
             <span class="muted"> / {site.locationNote}</span>
@@ -240,16 +256,16 @@ const welcome = ['项目合作', '实习或工作机会', '跨学科交流', '�
     const hint = btn.querySelector<HTMLElement>('.copy__hint');
     try {
       await navigator.clipboard.writeText(email);
-      if (hint) hint.textContent = '已复制';
+      if (hint) hint.textContent = btn.dataset.doneText ?? '';
       btn.dataset.done = '1';
-      if (status) status.textContent = `邮箱 ${email} 已复制到剪贴板`;
+      if (status) status.textContent = btn.dataset.copiedStatus ?? '';
       setTimeout(() => {
-        if (hint) hint.textContent = '点击复制';
+        if (hint) hint.textContent = btn.dataset.hint ?? '';
         delete btn.dataset.done;
       }, 2200);
     } catch {
       // 剪贴板不可用（非 HTTPS 或被拒绝）时，退回到让用户自己选中
-      if (status) status.textContent = '复制失败，请手动选择邮箱地址';
+      if (status) status.textContent = btn.dataset.failStatus ?? '';
       const r = document.createRange();
       const t = btn.querySelector('.copy__text');
       if (t) {
