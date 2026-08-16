@@ -37,6 +37,9 @@ const { text, hold = 3, loops = 3 } = Astro.props;
     letter-spacing: 0.005em;
     color: var(--c-ink);
     margin: 0;
+    /* 文案里的 \n 直接换行（首屏 “Hello, I am / Komiu Chan”） */
+    white-space: pre-line;
+    text-wrap: initial;
     /* 两层叠在同一格：幽灵层撑开尺寸，可见层浮在其上 */
     display: grid;
   }
@@ -108,7 +111,8 @@ const { text, hold = 3, loops = 3 } = Astro.props;
       for (let n = 0; n < loops; n++) {
         for (let i = 1; i <= text.length; i++) {
           out.textContent = text.slice(0, i);
-          await sleep(jitter(text[i - 1] === ' ' ? 90 : 62));
+          // 空格与换行处稍作停顿，接近真人敲键盘的节奏
+          await sleep(jitter(/[\s]/.test(text[i - 1]) ? 90 : 62));
         }
         // 最后一轮：停在完整文本，不再删除
         if (n === loops - 1) break;

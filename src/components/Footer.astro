@@ -19,8 +19,25 @@ const year = new Date().getFullYear();
 </footer>
 
 <style>
+  /* 和分区分界线同一种做法：两端渐隐的细线，不用整条实线切断页面 */
   .foot {
-    border-top: 1px solid rgba(30, 46, 51, 0.08);
+    position: relative;
+  }
+
+  .foot::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: var(--gutter);
+    right: var(--gutter);
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      rgba(30, 46, 51, 0) 0%,
+      rgba(30, 46, 51, 0.14) 14%,
+      rgba(30, 46, 51, 0.14) 86%,
+      rgba(30, 46, 51, 0) 100%
+    );
   }
 
   .foot__inner {

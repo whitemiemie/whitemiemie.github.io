@@ -35,6 +35,13 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     />
   </head>
   <body>
+    <!--
+      全站共用的底色层：一张贯穿整个文档的渐变，首页和项目详情页都用它。
+      放在这里而不是各自的组件里，是为了让分区之间没有拼接的横向色阶断层——
+      整页只有一层渐变在走，分区自己不带背景。
+    -->
+    <div class="page-bg" aria-hidden="true"></div>
+
     <a class="skip" href="#main">跳到主要内容</a>
     <slot />
 
@@ -75,6 +82,43 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     </script>
 
     <style is:global>
+      body {
+        position: relative;
+      }
+
+      .page-bg {
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        background-repeat: no-repeat;
+        background-position: top;
+        background-size:
+          100% 100%,
+          100% 100%,
+          100% 100%;
+        background-image:
+          /* 左上暖光：延续 background.png 的暖白角 */
+          radial-gradient(64rem 42rem at 6% -14%, #fdfaf5 0%, rgba(253, 250, 245, 0) 62%),
+          /* 中段一团很淡的暖光，避免整页蓝得发闷 */
+          radial-gradient(70rem 50rem at 96% 52%, rgba(251, 244, 236, 0.3) 0%, rgba(251, 244, 236, 0) 62%),
+          /*
+            主干：顶部用 vh 定位（要接住首屏），往下改用百分比，
+            整页都留在首屏那支蓝里，越往下越沉，页尾最深。
+            浓度停在雾青一档、不下到首屏底部那种深青——正文要压在上面。
+          */
+          linear-gradient(
+            180deg,
+            #f8f3ec 0,
+            #e7ecea 42vh,
+            #d3dfe0 96vh,
+            #c8d9dd 40%,
+            #d0dee1 58%,
+            #c0d5db 80%,
+            #b6ccd3 100%
+          );
+      }
+
       .reveal-on [data-reveal] {
         opacity: 0;
         transform: translateY(12px);

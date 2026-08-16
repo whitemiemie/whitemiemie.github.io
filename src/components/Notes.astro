@@ -1,0 +1,228 @@
+---
+import Section from './Section.astro';
+
+/*
+  笔记区的定位来自 内容.md 4.1：它是「个人课程资料仓库」，不是博客。
+  所以这里按课程归档、不按发布日期排，也不做「最近更新」流。
+
+  内容.md 4.4 最后一条：未整理完的课程可以显示课程卡与进度，
+  但不生成空白章节页——所以下面的卡片现在都不是链接，
+  等某门课整理到可读，再把 href 加上、状态改成「可阅读」。
+*/
+const courses = [
+  {
+    code: '9.00',
+    title: 'Introduction to Psychology',
+    titleZh: '心理学导论',
+    scope: '研究方法、神经与认知基础、记忆与学习、发展与社会心理。和我在 HELP 的专业课互相对照着看。',
+    source: 'MIT OpenCourseWare',
+    mode: '公开课自学',
+    lang: '中文笔记 / 英文原始材料',
+    open: '只公开我自己写的整理与反思',
+    status: '整理中',
+  },
+  {
+    code: '6.1010（原 6.009）',
+    title: 'Fundamentals of Programming',
+    titleZh: '程序设计基础',
+    scope: 'Python 实验为主：递归、数据抽象、图搜索、解释器。想把「能把想法做成原型」这件事变得更扎实。',
+    source: 'MIT OpenCourseWare',
+    mode: '公开课自学',
+    lang: '中文笔记 / 英文原始材料',
+    open: '只公开我自己写的整理与反思',
+    status: '整理中',
+  },
+];
+---
+
+<Section
+  id="notes"
+  index="02"
+  title="笔记"
+  lead="这里是我自己的课程资料库，先为了方便回看，其次才给别人看。只放已经整理过的内容，不预设选题、不凑更新。"
+>
+  <ul class="courses">
+    {
+      courses.map((c, i) => (
+        <li class="course" data-reveal style={`--d:${i * 90}ms`}>
+          <div class="course__top">
+            <span class="course__code">{c.code}</span>
+            <span class="badge">{c.status}</span>
+          </div>
+
+          <h3 class="course__title">{c.title}</h3>
+          <p class="course__zh">{c.titleZh}</p>
+          <p class="course__scope">{c.scope}</p>
+
+          <dl class="facts">
+            <div>
+              <dt>来源</dt>
+              <dd>{c.source}</dd>
+            </div>
+            <div>
+              <dt>学习方式</dt>
+              <dd>{c.mode}</dd>
+            </div>
+            <div>
+              <dt>笔记语言</dt>
+              <dd>{c.lang}</dd>
+            </div>
+            <div>
+              <dt>公开范围</dt>
+              <dd>{c.open}</dd>
+            </div>
+          </dl>
+
+          <p class="course__pending">整理完成后在这里开放阅读</p>
+        </li>
+      ))
+    }
+  </ul>
+
+  {/* 内容.md 4.1：必须写清楚资料性质，避免被读成「在 MIT 修过课」 */}
+  <p class="note">
+    标注为公开课自学的课程，是我按公开课程材料自己学习的记录，不代表在对应机构正式修读。笔记只包含我本人撰写的整理与反思，引用处保留来源。
+  </p>
+</Section>
+
+<style>
+  .courses {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+    gap: clamp(1rem, 2.5vw, 1.75rem);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .course {
+    display: flex;
+    flex-direction: column;
+    padding: clamp(1.5rem, 3vw, 2rem);
+    background: rgba(255, 255, 255, 0.42);
+    border: 1px solid rgba(30, 46, 51, 0.09);
+    border-radius: var(--r-md);
+    transition:
+      background 0.35s var(--ease),
+      border-color 0.35s var(--ease),
+      transform 0.35s var(--ease);
+  }
+
+  .course:hover {
+    background: rgba(255, 255, 255, 0.72);
+    border-color: rgba(30, 46, 51, 0.16);
+    transform: translateY(-3px);
+  }
+
+  .course__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.1rem;
+  }
+
+  .course__code {
+    font-size: 0.8125rem;
+    letter-spacing: 0.08em;
+    color: var(--c-ink-faint);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 「整理中」用虚线描边 + 空心点：形状本身就在说阶段，不只靠颜色（内容.md 13） */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.2rem 0.6rem;
+    font-size: 0.75rem;
+    line-height: 1.6;
+    color: var(--c-ink-faint);
+    border: 1px dashed currentColor;
+    border-radius: 999px;
+  }
+
+  .badge::before {
+    content: '';
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    border: 1.5px dashed currentColor;
+  }
+
+  .course__title {
+    font-size: clamp(1.0625rem, 0.95rem + 0.5vw, 1.3125rem);
+    line-height: 1.35;
+  }
+
+  .course__zh {
+    margin-top: 0.35rem;
+    font-size: 0.875rem;
+    color: var(--c-ink-faint);
+  }
+
+  .course__scope {
+    margin-top: 1rem;
+    font-size: 0.9375rem;
+    line-height: 1.8;
+    color: var(--c-ink-soft);
+  }
+
+  /* ---------- 归档字段（内容.md 4.3 的精简版） ---------- */
+
+  .facts {
+    margin: 1.5rem 0 0;
+    display: grid;
+  }
+
+  .facts > div {
+    display: grid;
+    grid-template-columns: 4.75rem minmax(0, 1fr);
+    gap: 0.75rem;
+    padding: 0.6rem 0;
+    border-top: 1px solid rgba(30, 46, 51, 0.07);
+  }
+
+  .facts dt {
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    color: var(--c-ink-faint);
+    padding-top: 0.1rem;
+  }
+
+  .facts dd {
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.7;
+    color: var(--c-ink-soft);
+  }
+
+  .course__pending {
+    margin-top: auto;
+    padding-top: 1.4rem;
+    font-size: 0.8125rem;
+    color: var(--c-ink-faint);
+  }
+
+  /* 小三角当作「还没通」的提示，和项目卡里的箭头区分开 */
+  .course__pending::before {
+    content: '';
+    display: inline-block;
+    width: 0.4rem;
+    height: 0.4rem;
+    margin-right: 0.5rem;
+    border-radius: 1px;
+    background: var(--c-warm-soft);
+    vertical-align: 0.05em;
+  }
+
+  .note {
+    margin-top: clamp(1.75rem, 3vw, 2.5rem);
+    max-width: var(--measure);
+    font-size: 0.8125rem;
+    line-height: 1.85;
+    color: var(--c-ink-faint);
+    padding-left: 0.9rem;
+    border-left: 1px solid rgba(30, 46, 51, 0.12);
+  }
+</style>

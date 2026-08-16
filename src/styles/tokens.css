@@ -19,10 +19,12 @@
   --c-sage: #a6c1c9; /* 正中，雾青 */
   --c-teal: #7da4b4; /* 中下，深青 */
 
-  /* ---- 墨色（阅读层） ---- */
-  --c-ink: #1e2e33; /* 正文 / 标题，暖白上对比度 ≈14:1 */
-  --c-ink-soft: #52666d; /* 次要文字，对比度 ≈6.4:1 */
-  --c-ink-faint: #8a9ba1; /* 说明、时间、序号 */
+  /* ---- 墨色（阅读层） ----
+     底色整页是雾青而非暖白，所以次要两级都比常规写法压深一档：
+     在最深的页尾底色（#b6ccd3）上仍分别有约 4.6:1 和 3.1:1。 */
+  --c-ink: #1e2e33; /* 正文 / 标题，任意一段底色上都 ≥10:1 */
+  --c-ink-soft: #46595f; /* 次要文字 */
+  --c-ink-faint: #5f7278; /* 说明、时间、序号 */
 
   /* ---- 强调暖色（面积控制在 3% 以内） ---- */
   --c-warm: #c4795a; /* 陶土：光标、链接下划线、hover */
@@ -71,7 +73,9 @@ body {
   font-size: var(--t-body);
   line-height: 1.75;
   color: var(--c-ink);
-  background: var(--c-cream);
+  /* 只是兜底色：真正的底色是 Base.astro 里贯穿全文档的 .page-bg，
+     这里取雾青，让滚动到头的回弹区不闪出一块暖白 */
+  background: var(--c-mist);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }

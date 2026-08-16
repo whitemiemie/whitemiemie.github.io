@@ -1,0 +1,525 @@
+---
+import Section from './Section.astro';
+
+// 内容来自 内容.md 第 5 节。首版还没有可公开的生活照片，
+// 因此用编辑式图形承接主题，不用素材图冒充 Komiu 的真实经历。
+const slices = [
+  {
+    number: '01',
+    title: '旅行',
+    english: 'Wander',
+    mark: '走',
+    line: '去新的地方，不只是为了抵达，也为了暂时离开熟悉的答案。',
+    details: ['城市观察', '路上的人与小事', '地方感'],
+    scene: 'travel',
+  },
+  {
+    number: '02',
+    title: '摄影',
+    english: 'Notice',
+    mark: '看',
+    line: '我喜欢捕捉那些很快会过去、但值得被记住的瞬间。',
+    details: ['光与影', '偶然构图', '生活细节'],
+    scene: 'photo',
+  },
+  {
+    number: '03',
+    title: '手作',
+    english: 'Make',
+    mark: '做',
+    line: '用手慢慢完成一件东西，让想法从脑海里变得可触摸。',
+    details: ['材料质感', '制作过程', '完成与赠送'],
+    scene: 'craft',
+  },
+];
+---
+
+<Section
+  id="life"
+  index="03"
+  title="生活切片"
+  lead="项目之外，我也喜欢用旅行、摄影和手作认识世界——它们提醒我慢下来，看见那些不会主动出现在任务清单里的东西。"
+>
+  <ol class="slices" aria-label="生活切片的三个主题">
+    {
+      slices.map((slice, i) => (
+        <li class={`slice slice--${slice.scene}`} data-reveal style={`--d:${i * 90}ms`}>
+          <div class="slice__visual" aria-hidden="true">
+            <span class="slice__mark">{slice.mark}</span>
+
+            {slice.scene === 'travel' && (
+              <>
+                <span class="route route--one" />
+                <span class="route route--two" />
+                <span class="ticket">03 : 17</span>
+              </>
+            )}
+
+            {slice.scene === 'photo' && (
+              <>
+                <span class="light" />
+                <span class="focus focus--tl" />
+                <span class="focus focus--br" />
+                <span class="exposure">1/125&nbsp;&nbsp; f/2.8</span>
+              </>
+            )}
+
+            {slice.scene === 'craft' && (
+              <>
+                <span class="paper paper--back" />
+                <span class="paper paper--front" />
+                <span class="thread" />
+              </>
+            )}
+          </div>
+
+          <article class="slice__body">
+            <header class="slice__top">
+              <span class="slice__number">{slice.number}</span>
+              <p class="slice__english">{slice.english}</p>
+            </header>
+            <h3>{slice.title}</h3>
+            <p class="slice__line">{slice.line}</p>
+            <ul class="slice__details" aria-label={`${slice.title}的记录方向`}>
+              {slice.details.map((detail) => <li>{detail}</li>)}
+            </ul>
+          </article>
+        </li>
+      ))
+    }
+  </ol>
+
+  <footer class="life-note" data-reveal style="--d:120ms">
+    <p class="life-note__quote">
+      <span>“</span>妈妈常说我「麦给都爱学」——什么都要学。<span>”</span>
+    </p>
+    <div class="life-note__status">
+      <span class="status-dot" aria-hidden="true"></span>
+      <div>
+        <p>作品电子展 · 整理中</p>
+        <p>正在从胶卷与手作桌里，慢慢挑出第一组作品。</p>
+      </div>
+    </div>
+  </footer>
+</Section>
+
+<style>
+  .slices {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(0.9rem, 2vw, 1.5rem);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .slice {
+    min-width: 0;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.4);
+    border: 1px solid rgba(30, 46, 51, 0.1);
+    border-radius: var(--r-md);
+    transition:
+      transform 0.45s var(--ease),
+      border-color 0.35s var(--ease),
+      background 0.35s var(--ease),
+      box-shadow 0.45s var(--ease);
+  }
+
+  .slice:hover {
+    transform: translateY(-5px);
+    border-color: rgba(30, 46, 51, 0.18);
+    background: rgba(255, 255, 255, 0.58);
+    box-shadow: 0 22px 42px -34px rgba(30, 46, 51, 0.5);
+  }
+
+  /* 视觉区不用素材图：三幅构图分别取“路途 / 取景 / 手感”的意象。 */
+  .slice__visual {
+    position: relative;
+    isolation: isolate;
+    aspect-ratio: 5 / 4;
+    overflow: hidden;
+    border-bottom: 1px solid rgba(30, 46, 51, 0.08);
+  }
+
+  .slice__mark {
+    position: absolute;
+    z-index: 2;
+    font-family: var(--f-serif);
+    font-size: clamp(4.5rem, 8vw, 7.5rem);
+    line-height: 1;
+    color: rgba(30, 46, 51, 0.83);
+    transition: transform 0.6s var(--ease);
+  }
+
+  .slice:hover .slice__mark {
+    transform: translateY(-3px) rotate(-2deg);
+  }
+
+  /* ---------- 旅行：雾中的等高线与一张路票 ---------- */
+
+  .slice--travel .slice__visual {
+    background:
+      radial-gradient(circle at 70% 20%, rgba(252, 246, 239, 0.88), transparent 32%),
+      linear-gradient(145deg, rgba(166, 193, 201, 0.36), rgba(196, 121, 90, 0.15));
+  }
+
+  .slice--travel .slice__mark {
+    left: 10%;
+    bottom: 8%;
+  }
+
+  .route {
+    position: absolute;
+    border: 1px solid rgba(70, 89, 95, 0.3);
+    border-radius: 50%;
+    rotate: -13deg;
+  }
+
+  .route::before,
+  .route::after {
+    content: '';
+    position: absolute;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--c-warm);
+    box-shadow: 0 0 0 5px rgba(196, 121, 90, 0.12);
+  }
+
+  .route::before {
+    top: 8%;
+    left: 18%;
+  }
+
+  .route::after {
+    right: 12%;
+    bottom: 4%;
+  }
+
+  .route--one {
+    width: 76%;
+    height: 64%;
+    top: 17%;
+    right: -19%;
+  }
+
+  .route--two {
+    width: 58%;
+    height: 46%;
+    top: 26%;
+    right: -9%;
+    opacity: 0.55;
+  }
+
+  .route--two::before,
+  .route--two::after {
+    display: none;
+  }
+
+  .ticket {
+    position: absolute;
+    z-index: 3;
+    top: 13%;
+    right: 8%;
+    padding: 0.22rem 0.55rem;
+    font-family: var(--f-hand);
+    font-size: 0.9rem;
+    letter-spacing: 0.08em;
+    color: var(--c-ink-soft);
+    background: rgba(252, 246, 239, 0.68);
+    border: 1px dashed rgba(70, 89, 95, 0.4);
+    rotate: 4deg;
+  }
+
+  /* ---------- 摄影：一束稍纵即逝的光 ---------- */
+
+  .slice--photo .slice__visual {
+    background:
+      linear-gradient(23deg, transparent 0 47%, rgba(252, 246, 239, 0.14) 47.2% 55%, transparent 55.2%),
+      linear-gradient(145deg, #57737b, #9eb9bc 72%, #c7d7d5);
+  }
+
+  .slice--photo .slice__mark {
+    right: 10%;
+    bottom: 8%;
+    color: rgba(252, 246, 239, 0.88);
+  }
+
+  .light {
+    position: absolute;
+    top: 10%;
+    left: 8%;
+    width: 44%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: rgba(250, 215, 177, 0.8);
+    box-shadow:
+      0 0 3rem rgba(250, 215, 177, 0.44),
+      2.8rem 3.2rem 0 -1.25rem rgba(252, 246, 239, 0.22);
+    filter: blur(1px);
+  }
+
+  .focus {
+    position: absolute;
+    width: 2.3rem;
+    height: 2.3rem;
+    opacity: 0.62;
+  }
+
+  .focus--tl {
+    top: 10%;
+    left: 8%;
+    border-top: 1px solid var(--c-cream);
+    border-left: 1px solid var(--c-cream);
+  }
+
+  .focus--br {
+    right: 8%;
+    bottom: 10%;
+    border-right: 1px solid var(--c-cream);
+    border-bottom: 1px solid var(--c-cream);
+  }
+
+  .exposure {
+    position: absolute;
+    left: 8%;
+    bottom: 8%;
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    color: rgba(252, 246, 239, 0.72);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---------- 手作：叠纸、纤维与还没收尾的线 ---------- */
+
+  .slice--craft .slice__visual {
+    background:
+      repeating-linear-gradient(0deg, rgba(70, 89, 95, 0.035) 0 1px, transparent 1px 5px),
+      linear-gradient(135deg, rgba(244, 226, 214, 0.86), rgba(230, 201, 184, 0.54));
+  }
+
+  .slice--craft .slice__mark {
+    left: 12%;
+    top: 12%;
+  }
+
+  .paper {
+    position: absolute;
+    border-radius: 46% 54% 48% 52% / 52% 47% 53% 48%;
+    box-shadow: 0 12px 24px -18px rgba(30, 46, 51, 0.45);
+  }
+
+  .paper--back {
+    width: 45%;
+    aspect-ratio: 4 / 3;
+    right: 5%;
+    top: 13%;
+    background: rgba(126, 165, 180, 0.48);
+    rotate: 13deg;
+  }
+
+  .paper--front {
+    width: 51%;
+    aspect-ratio: 1;
+    right: 11%;
+    bottom: -8%;
+    background: rgba(252, 246, 239, 0.76);
+    rotate: -8deg;
+  }
+
+  .thread {
+    position: absolute;
+    z-index: 3;
+    width: 54%;
+    height: 41%;
+    right: 7%;
+    bottom: 5%;
+    border: 2px dashed rgba(196, 121, 90, 0.74);
+    border-left-color: transparent;
+    border-radius: 50%;
+    rotate: 16deg;
+  }
+
+  /* ---------- 卡片文字 ---------- */
+
+  .slice__body {
+    padding: clamp(1.25rem, 2.5vw, 1.75rem);
+  }
+
+  .slice__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .slice__number,
+  .slice__english {
+    font-size: 0.7rem;
+    letter-spacing: 0.14em;
+    color: var(--c-ink-faint);
+    text-transform: uppercase;
+  }
+
+  .slice__number {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .slice__body h3 {
+    font-size: clamp(1.2rem, 1rem + 0.65vw, 1.55rem);
+  }
+
+  .slice__line {
+    min-height: 5.7em;
+    margin-top: 0.85rem;
+    font-size: 0.925rem;
+    line-height: 1.85;
+    color: var(--c-ink-soft);
+  }
+
+  .slice__details {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem 0.7rem;
+    list-style: none;
+    margin: 1.25rem 0 0;
+    padding: 0;
+    font-size: 0.72rem;
+    color: var(--c-ink-faint);
+  }
+
+  .slice__details li {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+  }
+
+  .slice__details li:not(:last-child)::after {
+    content: '';
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: var(--c-warm);
+    opacity: 0.65;
+  }
+
+  /* ---------- 手写旁注与电子展状态 ---------- */
+
+  .life-note {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(17rem, 0.72fr);
+    align-items: center;
+    gap: clamp(1.5rem, 4vw, 4rem);
+    margin-top: clamp(1.75rem, 4vw, 3rem);
+    padding: clamp(1.25rem, 2.5vw, 1.75rem) clamp(1.25rem, 3vw, 2rem);
+    background: rgba(255, 255, 255, 0.3);
+    border: 1px solid rgba(30, 46, 51, 0.08);
+    border-radius: var(--r-md);
+  }
+
+  .life-note__quote {
+    font-family: var(--f-serif);
+    font-size: clamp(1rem, 0.9rem + 0.5vw, 1.3rem);
+    line-height: 1.7;
+  }
+
+  .life-note__quote span {
+    font-family: var(--f-hand);
+    font-size: 1.6em;
+    color: var(--c-warm);
+  }
+
+  .life-note__status {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.75rem;
+    padding-left: clamp(1rem, 2.5vw, 2rem);
+    border-left: 1px solid rgba(30, 46, 51, 0.1);
+  }
+
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    margin-top: 0.48rem;
+    border: 1px dashed var(--c-warm);
+    border-radius: 50%;
+  }
+
+  .life-note__status p:first-child {
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+    color: var(--c-ink-soft);
+  }
+
+  .life-note__status p:last-child {
+    margin-top: 0.25rem;
+    font-size: 0.78rem;
+    line-height: 1.7;
+    color: var(--c-ink-faint);
+  }
+
+  @media (max-width: 900px) {
+    .slices {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .slice:last-child {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .slice:last-child .slice__visual {
+      aspect-ratio: auto;
+      min-height: 17rem;
+      border-right: 1px solid rgba(30, 46, 51, 0.08);
+      border-bottom: 0;
+    }
+
+    .slice__line {
+      min-height: 0;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .slices {
+      display: flex;
+      gap: 0.9rem;
+      margin-inline: calc(var(--gutter) * -1);
+      padding-inline: var(--gutter);
+      padding-bottom: 0.65rem;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(70, 89, 95, 0.28) transparent;
+    }
+
+    .slice,
+    .slice:last-child {
+      flex: 0 0 min(82vw, 21rem);
+      display: block;
+      scroll-snap-align: start;
+    }
+
+    .slice:last-child .slice__visual,
+    .slice__visual {
+      min-height: 0;
+      aspect-ratio: 5 / 4;
+      border-right: 0;
+      border-bottom: 1px solid rgba(30, 46, 51, 0.08);
+    }
+
+    .life-note {
+      grid-template-columns: 1fr;
+    }
+
+    .life-note__status {
+      padding-top: 1rem;
+      padding-left: 0;
+      border-top: 1px solid rgba(30, 46, 51, 0.1);
+      border-left: 0;
+    }
+  }
+</style>

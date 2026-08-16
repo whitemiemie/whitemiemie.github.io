@@ -21,7 +21,8 @@ const statusClass: Record<string, string> = {
 ---
 
 <Base title={`${d.headline} — Komiu`} description={d.summary}>
-  <!-- 顶部一条淡渐变，接住首页首屏的色彩，往下迅速让位给阅读 -->
+  <!-- 顶部一层淡青，接住首页首屏的色彩，往下淡出让位给正文；
+       页面其余部分的底色由 Base 的 .page-bg 统一提供 -->
   <div class="topwash"></div>
 
   <div class="navbar">
@@ -97,15 +98,14 @@ const statusClass: Record<string, string> = {
   .topwash {
     position: absolute;
     inset: 0 0 auto;
-    height: 26rem;
+    height: min(58vh, 34rem);
     pointer-events: none;
     z-index: -1;
-    background: linear-gradient(
-      180deg,
-      #e8eeea 0%,
-      #eff1ec 34%,
-      rgba(252, 246, 239, 0) 100%
-    );
+    /* 和首页首屏同一套取样色，只是浓度压低——正文要压在上面，不能抢对比度 */
+    background:
+      radial-gradient(60% 70% at 12% 0%, #fdfaf5 0%, rgba(253, 250, 245, 0) 70%),
+      radial-gradient(70% 80% at 72% 8%, rgba(120, 162, 179, 0.3) 0%, rgba(120, 162, 179, 0) 72%),
+      linear-gradient(180deg, #e3ebe9 0%, #edf0eb 40%, rgba(252, 246, 239, 0) 100%);
   }
 
   .navbar {

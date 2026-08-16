@@ -6,8 +6,8 @@ import Bubbles from './Bubbles.astro';
 import Typewriter from './Typewriter.astro';
 
 // 文案来自 内容.md 2.1 / 2.2
-const eyebrow = "Hello, I'm Komiu";
-const greeting = "Hey, I'm Komiu Chan.";
+// 换行由 \n 控制，Typewriter 内用 white-space: pre-line 渲染
+const greeting = 'Hello, I am\nKomiu Chan';
 const lead =
   '我是 HELP University 的心理学学生，喜欢在心理学、AI 与创业实践之间边学边做。这里记录我做过的项目、正在打磨的技能，以及学习与生活中那些让我想留下来的片段。';
 const tags = [
@@ -30,7 +30,6 @@ const tags = [
       <!-- 拆成 lead-in / photo / body 三块，是为了在手机上重排成
            「先打招呼 → 再看照片 → 再读介绍」，而桌面仍是左文右图 -->
       <div class="hero__leadin">
-        <p class="eyebrow">{eyebrow}</p>
         <Typewriter text={greeting} hold={3} loops={1} />
       </div>
 
@@ -76,6 +75,19 @@ const tags = [
     min-height: 100svh;
     display: flex;
     overflow: hidden;
+  }
+
+  /*
+    首屏的青色只是叠在全局底色（Base 的 .page-bg）之上的一层，
+    并且在接近底边时被遮罩淡成透明——这样首屏和下面的分区之间
+    没有一条横着的颜色分界，滚下去是渐渐化开的。
+  */
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
     /* 用 CSS 复刻 background.png 的取样色，不拉伸 407px 的位图 */
     background:
       radial-gradient(
@@ -84,15 +96,29 @@ const tags = [
         #fbf4ec 24%,
         rgba(251, 244, 236, 0) 64%
       ),
-      radial-gradient(78% 64% at 56% 114%, #78a2b3 0%, rgba(120, 162, 179, 0) 66%),
+      radial-gradient(76% 58% at 58% 86%, #78a2b3 0%, rgba(120, 162, 179, 0) 70%),
       linear-gradient(
         155deg,
         #faf5ee 0%,
         #ece9e3 24%,
         #d6e0dd 46%,
-        #b4cad0 76%,
-        #9cbcc6 100%
+        #b4cad0 74%,
+        #a4c1ca 100%
       );
+    -webkit-mask-image: linear-gradient(
+      180deg,
+      #000 0 54%,
+      rgba(0, 0, 0, 0.78) 76%,
+      rgba(0, 0, 0, 0.3) 91%,
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      180deg,
+      #000 0 54%,
+      rgba(0, 0, 0, 0.78) 76%,
+      rgba(0, 0, 0, 0.3) 91%,
+      transparent 100%
+    );
   }
 
   .hero__inner {
@@ -131,25 +157,6 @@ const tags = [
     max-width: 32rem;
   }
 
-  .eyebrow {
-    display: flex;
-    align-items: center;
-    gap: 0.7rem;
-    font-size: var(--t-eyebrow);
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    color: var(--c-warm);
-    margin-bottom: 1.1rem;
-  }
-
-  .eyebrow::before {
-    content: '';
-    width: 2rem;
-    height: 1px;
-    background: currentColor;
-    opacity: 0.65;
-  }
-
   .lead {
     margin-top: 1.6rem;
     max-width: 30rem;
@@ -163,33 +170,61 @@ const tags = [
   .tags {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.55rem;
+    gap: 0.7rem 0.6rem;
     list-style: none;
     margin: 2rem 0 0;
     padding: 0;
   }
 
+  /* 标签走「手绘便签」的路子：四角半径不对称模拟随手画的圈，
+     再配上极小幅度的倾斜与轮换的描边色，让这一排看着松弛些 */
   .tag {
-    padding: 0.4rem 0.9rem;
+    --tag-accent: var(--c-warm);
+    padding: 0.42rem 1rem;
     font-size: 0.8125rem;
     line-height: 1.5;
     color: var(--c-ink-soft);
-    background: rgba(255, 255, 255, 0.5);
-    border: 1px solid rgba(30, 46, 51, 0.09);
-    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.55);
+    border: 1.5px solid color-mix(in srgb, var(--tag-accent) 62%, transparent);
+    /* 半径写成实际像素而非 999px 之类的大值：大值会被浏览器按比例缩回去，
+       不对称就被抹平了，看着还是普通胶囊 */
+    border-radius: 20px 7px 22px 8px / 9px 20px 7px 22px;
     cursor: default;
+    rotate: -1.1deg;
     transition:
-      transform 0.3s var(--ease),
+      rotate 0.35s var(--ease),
+      translate 0.35s var(--ease),
       border-color 0.3s var(--ease),
       color 0.3s var(--ease),
-      background 0.3s var(--ease);
+      background 0.3s var(--ease),
+      box-shadow 0.35s var(--ease);
+  }
+
+  /* 相邻两枚反向倾斜 + 换一副圆角，避免看出是同一个模子 */
+  .tag:nth-child(2n) {
+    border-radius: 8px 22px 7px 20px / 20px 8px 22px 9px;
+    rotate: 1.5deg;
+  }
+
+  .tag:nth-child(3n) {
+    --tag-accent: var(--c-teal);
+    border-radius: 22px 9px 8px 20px / 8px 20px 9px 22px;
+    rotate: -0.5deg;
+  }
+
+  .tag:nth-child(4n) {
+    --tag-accent: var(--c-sage);
+    border-radius: 9px 20px 22px 7px / 22px 9px 20px 8px;
+    rotate: 1.9deg;
   }
 
   .tag:hover {
-    transform: translateY(-3px);
+    rotate: 0deg;
+    translate: 0 -3px;
     color: var(--c-ink);
-    border-color: var(--c-warm);
-    background: rgba(255, 255, 255, 0.78);
+    border-color: var(--tag-accent);
+    background: rgba(255, 255, 255, 0.85);
+    box-shadow: 0 8px 18px -12px color-mix(in srgb, var(--tag-accent) 70%, transparent);
   }
 
   /* ---------- 右：照片 ---------- */
