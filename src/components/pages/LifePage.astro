@@ -1,0 +1,813 @@
+---
+import { render } from 'astro:content';
+import { Image, getImage } from 'astro:assets';
+import Base from '../../layouts/Base.astro';
+import Nav from '../Nav.astro';
+import Footer from '../Footer.astro';
+import Lightbox from '../Lightbox.astro';
+import { lifeCategories, type Lang, type LifeCategory } from '../../i18n/ui';
+import { useTranslations, localizedHref } from '../../i18n/utils';
+import { getAlbums, getCategoryCover, type Album, type Photo } from '../../lib/life';
+
+interface Props {
+  lang: Lang;
+  category: LifeCategory;
+}
+const { lang, category } = Astro.props;
+const t = useTranslations(lang);
+const slices = t('life.slices');
+const ci = lifeCategories.indexOf(category);
+const slice = slices[ci];
+
+const raw = await getAlbums(category);
+const albums = await Promise.all(
+  raw.map(async (a: Album, i) => ({
+    ...a,
+    id: `${category}-${i}`,
+    Content: a.entry?.body?.trim() ? (await render(a.entry)).Content : undefined,
+    photos: await Promise.all(
+      a.photos.map(async (p: Photo) => ({
+        ...p,
+        large: (await getImage({ src: p.src, width: Math.min(2000, p.src.width) })).src,
+      }))
+    ),
+  }))
+);
+const photoCount = albums.reduce((n, a) => n + a.photos.length, 0);
+const categoryCover = await getCategoryCover(category);
+
+const others = lifeCategories
+  .map((c, i) => ({ c, s: slices[i] }))
+  .filter(({ c }) => c !== category);
+
+const backHref = localizedHref(lang, '/#life');
+const captionOf = (a: { title?: string; place?: string; date?: string }) =>
+  [a.title, a.place, a.date].filter(Boolean).join(' · ');
+// 照片手账里的轻微歪斜，按序号循环，保证每次构建都一样
+const tilts = ['-1.6deg', '1.2deg', '-0.6deg', '1.8deg', '-1.1deg', '0.7deg'];
+---
+
+<Base lang={lang} title={`${slice.pageTitle} — Komiu`} description={slice.pageIntro}>
+  <div class="topwash"></div>
+
+  <div class="navbar">
+    <Nav lang={lang} currentPath={`/life/${category}/`} />
+  </div>
+
+  <main class={`wrap wrap--${category}`} id="main">
+    <a class="back" href={backHref}>
+      <svg width="16" height="10" viewBox="0 0 16 10" fill="none" aria-hidden="true">
+        <path d="M15 5H2m0 0 4-4M2 5l4 4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"></path>
+      </svg>
+      {t('lifePage.back')}
+    </a>
+
+    <header class:list={['head', { 'head--cover': categoryCover }]}>
+      <span class="head__mark" aria-hidden="true">{slice.mark}</span>
+      {
+        categoryCover && (
+          <figure class="head__cover">
+            <span class="tape" aria-hidden="true" />
+            <Image
+              src={categoryCover.src}
+              alt={slice.pageTitle}
+              widths={[400, 800, 1200]}
+              sizes="(max-width: 860px) 70vw, 26vw"
+              loading="eager"
+            />
+          </figure>
+        )
+      }
+      <div class="head__text">
+        <p class="head__eyebrow">
+          {String(ci + 1).padStart(2, '0')} · {slice.english}
+        </p>
+        <h1>{slice.pageTitle}</h1>
+        <p class="head__intro">{slice.pageIntro}</p>
+        {photoCount > 0 && <p class="head__count">{t('life.photoCount')(photoCount)}</p>}
+      </div>
+    </header>
+
+    {
+      albums.length === 0 && (
+        <section class="empty">
+          <div class="empty__card">
+            <span class="empty__mark" aria-hidden="true">{slice.mark}</span>
+            <p>{slice.empty}</p>
+          </div>
+        </section>
+      )
+    }
+
+    {/* ---------- 旅行手账：一段旅程一页，左文右图，奇偶页镜像 ---------- */}
+    {
+      category === 'travel' &&
+        albums.map((a, i) => (
+          <article class="spread" data-reveal>
+            <div class="spread__text">
+              <p class="spread__page">{t('lifePage.page')(i + 1)}</p>
+              {(a.date || a.place) && (
+                <p class="spread__meta">{[a.date, a.place].filter(Boolean).join(' · ')}</p>
+              )}
+              <h2 class="spread__title">{a.key ? a.title : t('lifePage.loose')}</h2>
+              {a.Content && (
+                <div class="journal">
+                  <a.Content />
+                </div>
+              )}
+            </div>
+            {a.photos.length > 0 && (
+              <div class:list={['spread__photos', { 'spread__photos--single': a.photos.length === 1 }]}>
+                {a.photos.map((p, j) => (
+                  <a
+                    class:list={['polaroid', { 'polaroid--hero': j === 0 }]}
+                    href={p.large}
+                    data-lightbox
+                    data-group={a.id}
+                    data-caption={captionOf(a)}
+                    style={`--tilt:${tilts[(i + j) % tilts.length]}`}
+                  >
+                    {j === 0 && <span class="tape" aria-hidden="true" />}
+                    <Image
+                      src={p.src}
+                      alt={`${a.title ?? slice.pageTitle} ${j + 1}`}
+                      widths={j === 0 ? [480, 960, 1400] : [360, 720]}
+                      sizes={j === 0 ? '(max-width: 860px) 92vw, 44vw' : '(max-width: 860px) 45vw, 20vw'}
+                      loading="lazy"
+                    />
+                  </a>
+                ))}
+              </div>
+            )}
+          </article>
+        ))
+    }
+
+    {/* ---------- 摄影：按组的瀑布流 ---------- */}
+    {
+      category === 'photography' &&
+        albums.map((a) => (
+          <section class="series" data-reveal>
+            {a.key && (
+              <header class="series__head">
+                <h2>{a.title}</h2>
+                {(a.date || a.place) && <p>{[a.place, a.date].filter(Boolean).join(' · ')}</p>}
+              </header>
+            )}
+            {a.Content && (
+              <div class="series__text journal">
+                <a.Content />
+              </div>
+            )}
+            <div class="masonry">
+              {a.photos.map((p, j) => (
+                <a class="shot" href={p.large} data-lightbox data-group={a.id} data-caption={captionOf(a)}>
+                  <Image
+                    src={p.src}
+                    alt={`${a.title ?? slice.pageTitle} ${j + 1}`}
+                    widths={[400, 800, 1200]}
+                    sizes="(max-width: 640px) 92vw, (max-width: 1000px) 46vw, 30vw"
+                    loading="lazy"
+                  />
+                </a>
+              ))}
+            </div>
+          </section>
+        ))
+    }
+
+    {/* ---------- 手作：一件作品一张卡；直接放的散图走瀑布流 ---------- */}
+    {
+      category === 'craft' && (
+        <>
+          {albums.some((a) => a.key) && (
+            <ul class="works">
+              {albums
+                .filter((a) => a.key && a.photos.length > 0)
+                .map((a, i) => (
+                  <li class="work" data-reveal style={`--d:${(i % 3) * 80}ms`}>
+                    {a.photos.map((p, j) => (
+                      <a
+                        class:list={['work__cover', { 'visually-hidden-link': j > 0 }]}
+                        href={p.large}
+                        data-lightbox
+                        data-group={a.id}
+                        data-caption={captionOf(a)}
+                        tabindex={j > 0 ? -1 : undefined}
+                        aria-hidden={j > 0 ? 'true' : undefined}
+                      >
+                        {j === 0 && (
+                          <>
+                            <Image
+                              src={p.src}
+                              alt={a.title ?? slice.pageTitle}
+                              widths={[400, 800]}
+                              sizes="(max-width: 640px) 92vw, (max-width: 1000px) 46vw, 30vw"
+                              loading="lazy"
+                            />
+                            {a.photos.length > 1 && <span class="work__more">+{a.photos.length - 1}</span>}
+                          </>
+                        )}
+                      </a>
+                    ))}
+                    <div class="work__body">
+                      {a.date && <p class="work__date">{a.date}</p>}
+                      <h2 class="work__title">{a.title}</h2>
+                      {a.Content && (
+                        <div class="work__text journal">
+                          <a.Content />
+                        </div>
+                      )}
+                    </div>
+                  </li>
+                ))}
+            </ul>
+          )}
+          {albums
+            .filter((a) => !a.key)
+            .map((a) => (
+              <div class="masonry masonry--loose" data-reveal>
+                {a.photos.map((p, j) => (
+                  <a class="shot" href={p.large} data-lightbox data-group={a.id} data-caption="">
+                    <Image
+                      src={p.src}
+                      alt={`${slice.pageTitle} ${j + 1}`}
+                      widths={[400, 800, 1200]}
+                      sizes="(max-width: 640px) 92vw, (max-width: 1000px) 46vw, 30vw"
+                      loading="lazy"
+                    />
+                  </a>
+                ))}
+              </div>
+            ))}
+        </>
+      )
+    }
+
+    <nav class="others" aria-label={t('lifePage.more')}>
+      <p class="others__label">{t('lifePage.more')}</p>
+      <ul>
+        {
+          others.map(({ c, s }) => (
+            <li>
+              <a href={localizedHref(lang, `/life/${c}/`)}>
+                <span class="others__mark" aria-hidden="true">{s.mark}</span>
+                <span>
+                  <span class="others__title">{s.pageTitle}</span>
+                  <span class="others__cta">{s.cta} →</span>
+                </span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+  </main>
+
+  <Footer />
+  <Lightbox lang={lang} />
+</Base>
+
+<style>
+  .topwash {
+    position: absolute;
+    inset: 0 0 auto;
+    height: min(58vh, 34rem);
+    pointer-events: none;
+    z-index: -1;
+    background:
+      radial-gradient(60% 70% at 12% 0%, #fdfaf5 0%, rgba(253, 250, 245, 0) 70%),
+      radial-gradient(70% 80% at 72% 8%, rgba(120, 162, 179, 0.3) 0%, rgba(120, 162, 179, 0) 72%),
+      linear-gradient(180deg, #e3ebe9 0%, #edf0eb 40%, rgba(252, 246, 239, 0) 100%);
+    -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent);
+    mask-image: linear-gradient(180deg, #000 55%, transparent);
+  }
+
+  .navbar {
+    max-width: 82rem;
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+  }
+
+  .wrap {
+    max-width: 76rem;
+    margin-inline: auto;
+    padding: clamp(1rem, 3vw, 2rem) var(--gutter) var(--stack);
+  }
+
+  .back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+    color: var(--c-ink-soft);
+    text-decoration: none;
+    transition: color 0.25s var(--ease);
+  }
+
+  .back:hover {
+    color: var(--c-warm);
+  }
+
+  .back svg {
+    transition: transform 0.3s var(--ease);
+  }
+
+  .back:hover svg {
+    transform: translateX(-4px);
+  }
+
+  /* ---------- 页头 ---------- */
+
+  .head {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: end;
+    gap: clamp(1.25rem, 4vw, 3rem);
+    margin: clamp(2rem, 5vw, 3.5rem) 0 clamp(3rem, 7vw, 5.5rem);
+  }
+
+  /* 有分类封面时：大字 · 文字 · 一张斜贴的封面照片 */
+  .head--cover {
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 20rem);
+    align-items: center;
+  }
+
+  .head__text {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .head__cover {
+    position: relative;
+    grid-column: 3;
+    grid-row: 1;
+    align-self: center;
+    margin: 0;
+    padding: 0.6rem 0.6rem 2rem;
+    background: #fffdf9;
+    border-radius: 3px;
+    rotate: 2.5deg;
+    box-shadow:
+      0 1px 2px rgba(30, 46, 51, 0.08),
+      0 24px 40px -26px rgba(30, 46, 51, 0.55);
+    transition: rotate 0.5s var(--ease);
+  }
+
+  .head__cover:hover {
+    rotate: 0deg;
+  }
+
+  .head__cover :global(img) {
+    width: 100%;
+    max-height: 26rem;
+    object-fit: cover;
+    border-radius: 1px;
+  }
+
+  .head__mark {
+    font-family: var(--f-serif);
+    font-size: clamp(5rem, 4rem + 6vw, 9.5rem);
+    line-height: 0.85;
+    color: rgba(30, 46, 51, 0.85);
+  }
+
+  .head__eyebrow {
+    font-size: 0.75rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--c-ink-faint);
+  }
+
+  .head h1 {
+    margin-top: 0.5rem;
+    font-size: clamp(2rem, 1.4rem + 2.6vw, 3.25rem);
+  }
+
+  .head__intro {
+    margin-top: 1rem;
+    max-width: var(--measure);
+    font-size: var(--t-lead);
+    color: var(--c-ink-soft);
+  }
+
+  .head__count {
+    margin-top: 0.75rem;
+    font-family: var(--f-hand);
+    font-size: 1.25rem;
+    color: var(--c-warm);
+  }
+
+  /* ---------- 空状态 ---------- */
+
+  .empty__card {
+    display: grid;
+    justify-items: center;
+    gap: 1.25rem;
+    padding: clamp(3rem, 8vw, 6rem) 1.5rem;
+    text-align: center;
+    color: var(--c-ink-soft);
+    background:
+      repeating-linear-gradient(0deg, rgba(70, 89, 95, 0.035) 0 1px, transparent 1px 28px),
+      rgba(255, 255, 255, 0.35);
+    border: 1px dashed rgba(30, 46, 51, 0.18);
+    border-radius: var(--r-lg);
+  }
+
+  .empty__mark {
+    display: grid;
+    place-items: center;
+    width: 6rem;
+    height: 6rem;
+    font-family: var(--f-serif);
+    font-size: 3rem;
+    color: var(--c-warm);
+    border: 1px dashed rgba(196, 121, 90, 0.5);
+    border-radius: 50%;
+  }
+
+  .empty__card p {
+    max-width: 26em;
+  }
+
+  /* ---------- 手账正文（info.md 渲染出来的文字） ---------- */
+
+  .journal {
+    color: var(--c-ink-soft);
+    line-height: 1.95;
+  }
+
+  .journal :global(p + p) {
+    margin-top: 0.9rem;
+  }
+
+  .journal :global(strong) {
+    color: var(--c-ink);
+  }
+
+  /* ---------- 旅行手账 ---------- */
+
+  .spread {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    gap: clamp(2rem, 5vw, 4.5rem);
+    align-items: start;
+    padding-block: clamp(2.5rem, 6vw, 4.5rem);
+  }
+
+  .spread + .spread {
+    border-top: 1px dashed rgba(30, 46, 51, 0.16);
+  }
+
+  /* 偶数页镜像：图在左、字在右，翻起来像真的手账 */
+  .spread:nth-of-type(even) .spread__text {
+    order: 2;
+  }
+
+  .spread__text {
+    position: sticky;
+    top: 2rem;
+  }
+
+  .spread__page {
+    font-family: var(--f-hand);
+    font-size: 1.35rem;
+    color: var(--c-warm);
+  }
+
+  .spread__meta {
+    margin-top: 0.4rem;
+    font-size: 0.8125rem;
+    letter-spacing: 0.08em;
+    color: var(--c-ink-faint);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .spread__title {
+    margin: 0.5rem 0 1.25rem;
+    font-family: var(--f-serif);
+    font-size: clamp(1.6rem, 1.2rem + 1.6vw, 2.4rem);
+  }
+
+  .spread__photos {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(1rem, 2.5vw, 1.75rem);
+    align-items: start;
+  }
+
+  .polaroid {
+    position: relative;
+    display: block;
+    padding: 0.55rem 0.55rem 1.6rem;
+    background: #fffdf9;
+    border-radius: 3px;
+    box-shadow:
+      0 1px 2px rgba(30, 46, 51, 0.08),
+      0 18px 30px -22px rgba(30, 46, 51, 0.5);
+    rotate: var(--tilt, 0deg);
+    transition:
+      rotate 0.45s var(--ease),
+      transform 0.45s var(--ease),
+      box-shadow 0.45s var(--ease);
+  }
+
+  .polaroid:hover,
+  .polaroid:focus-visible {
+    rotate: 0deg;
+    transform: translateY(-6px) scale(1.015);
+    box-shadow:
+      0 1px 2px rgba(30, 46, 51, 0.08),
+      0 28px 44px -24px rgba(30, 46, 51, 0.55);
+    z-index: 2;
+  }
+
+  .polaroid :global(img) {
+    width: 100%;
+    height: auto;
+    border-radius: 1px;
+  }
+
+  .polaroid--hero {
+    grid-column: 1 / -1;
+    padding-bottom: 2.2rem;
+  }
+
+  /* 竖拍的封面不让它把整页撑得太长；点开看大图时是完整的 */
+  .polaroid--hero :global(img) {
+    max-height: min(36rem, 75vh);
+    object-fit: cover;
+  }
+
+  .spread__photos--single .polaroid--hero {
+    max-width: 40rem;
+  }
+
+  /* 一条半透明的和纸胶带 */
+  .tape {
+    position: absolute;
+    z-index: 1;
+    top: -0.75rem;
+    left: 50%;
+    width: 6.5rem;
+    height: 1.6rem;
+    translate: -50% 0;
+    rotate: -3deg;
+    background: rgba(230, 201, 184, 0.72);
+    background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.18) 0 4px, transparent 4px 8px);
+    box-shadow: 0 1px 2px rgba(30, 46, 51, 0.08);
+  }
+
+  /* ---------- 摄影 ---------- */
+
+  .series + .series {
+    margin-top: clamp(3.5rem, 7vw, 6rem);
+  }
+
+  .series__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem 1.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .series__head h2 {
+    font-family: var(--f-serif);
+    font-size: clamp(1.35rem, 1.1rem + 1vw, 1.85rem);
+  }
+
+  .series__head p {
+    font-size: 0.8125rem;
+    letter-spacing: 0.08em;
+    color: var(--c-ink-faint);
+  }
+
+  .series__text {
+    max-width: var(--measure);
+    margin-bottom: 1.75rem;
+  }
+
+  .masonry {
+    columns: 3 18rem;
+    column-gap: clamp(0.75rem, 1.8vw, 1.25rem);
+  }
+
+  .masonry--loose {
+    margin-top: clamp(2.5rem, 5vw, 4rem);
+  }
+
+  .shot {
+    display: block;
+    margin-bottom: clamp(0.75rem, 1.8vw, 1.25rem);
+    overflow: hidden;
+    break-inside: avoid;
+    border-radius: var(--r-sm);
+    background: var(--c-mist);
+  }
+
+  .shot :global(img) {
+    width: 100%;
+    height: auto;
+    transition:
+      transform 0.7s var(--ease),
+      filter 0.5s var(--ease);
+  }
+
+  .shot:hover :global(img),
+  .shot:focus-visible :global(img) {
+    transform: scale(1.035);
+    filter: saturate(1.06);
+  }
+
+  /* ---------- 手作 ---------- */
+
+  .works {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+    gap: clamp(1.25rem, 3vw, 2rem);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .work {
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.45);
+    border: 1px solid rgba(30, 46, 51, 0.09);
+    border-radius: var(--r-md);
+    transition:
+      transform 0.4s var(--ease),
+      box-shadow 0.4s var(--ease);
+  }
+
+  .work:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 22px 42px -34px rgba(30, 46, 51, 0.5);
+  }
+
+  .work__cover {
+    position: relative;
+    display: block;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    background: var(--c-mist);
+  }
+
+  .work__cover :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.7s var(--ease);
+  }
+
+  .work:hover .work__cover :global(img) {
+    transform: scale(1.04);
+  }
+
+  .visually-hidden-link {
+    display: none;
+  }
+
+  .work__more {
+    position: absolute;
+    right: 0.75rem;
+    bottom: 0.75rem;
+    padding: 0.15rem 0.6rem;
+    font-size: 0.8125rem;
+    color: var(--c-ink);
+    background: rgba(252, 246, 239, 0.88);
+    border-radius: 999px;
+  }
+
+  .work__body {
+    padding: 1.1rem 1.25rem 1.4rem;
+  }
+
+  .work__date {
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    color: var(--c-ink-faint);
+  }
+
+  .work__title {
+    margin-top: 0.25rem;
+    font-size: 1.125rem;
+  }
+
+  .work__text {
+    margin-top: 0.6rem;
+    font-size: 0.9rem;
+  }
+
+  /* ---------- 也去看看 ---------- */
+
+  .others {
+    margin-top: clamp(4rem, 9vw, 7rem);
+    padding-top: 2rem;
+    border-top: 1px solid rgba(30, 46, 51, 0.1);
+  }
+
+  .others__label {
+    margin-bottom: 1rem;
+    font-size: 0.75rem;
+    letter-spacing: 0.12em;
+    color: var(--c-ink-faint);
+  }
+
+  .others ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: 1rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .others a {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 1.25rem;
+    color: inherit;
+    text-decoration: none;
+    background: rgba(255, 255, 255, 0.4);
+    border: 1px solid rgba(30, 46, 51, 0.09);
+    border-radius: var(--r-md);
+    transition:
+      background 0.3s var(--ease),
+      border-color 0.3s var(--ease);
+  }
+
+  .others a:hover {
+    background: rgba(255, 255, 255, 0.7);
+    border-color: rgba(196, 121, 90, 0.35);
+  }
+
+  .others__mark {
+    font-family: var(--f-serif);
+    font-size: 2.25rem;
+    line-height: 1;
+  }
+
+  .others__title {
+    display: block;
+    font-weight: 600;
+  }
+
+  .others__cta {
+    display: block;
+    font-size: 0.8125rem;
+    color: var(--c-ink-faint);
+  }
+
+  .others a:hover .others__cta {
+    color: var(--c-warm);
+  }
+
+  @media (max-width: 860px) {
+    .spread {
+      grid-template-columns: 1fr;
+    }
+
+    .spread:nth-of-type(even) .spread__text {
+      order: 0;
+    }
+
+    .spread__text {
+      position: static;
+    }
+  }
+
+  @media (max-width: 860px) {
+    .head--cover {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    .head__cover {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      justify-self: center;
+      width: min(100%, 22rem);
+      margin-top: 1.5rem;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .head,
+    .head--cover {
+      grid-template-columns: 1fr;
+      gap: 0.5rem;
+    }
+
+    .head__text {
+      grid-column: 1;
+      grid-row: auto;
+    }
+
+    .head__cover {
+      grid-row: auto;
+    }
+  }
+</style>

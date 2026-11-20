@@ -1,0 +1,758 @@
+---
+/**
+ * 右下角的唱片机（内容.md 第 8 节）。
+ * - 默认停止，不自动播放；点了才响
+ * - 收起时是一张半透明的小唱片，播放时旋转（遵循「减少动态」设置）
+ * - 展开后可以选曲、上一首/下一首、拖动进度
+ * - 顺序播放，播完最后一首就停，不循环
+ */
+import type { Lang } from '../i18n/ui';
+import { useTranslations } from '../i18n/utils';
+import { getTracks } from '../lib/music';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = useTranslations(lang);
+// 歌名默认不公开：没在 tracks.json 里写名字的，显示「第 N 首 · 歌名保密」
+const tracks = getTracks().map((tr, i) => ({
+  src: tr.src,
+  title: tr.title ?? t('player.trackN')(i + 1),
+  artist: tr.title ? (tr.artist ?? '') : t('player.secret'),
+  listTitle: tr.title ?? t('player.secret'),
+  listArtist: tr.title ? tr.artist : undefined,
+}));
+const labels = {
+  play: t('player.play'),
+  pause: t('player.pause'),
+  open: t('player.open'),
+  close: t('player.close'),
+  side: t('player.title'),
+};
+---
+
+{
+  tracks.length > 0 && (
+    <div class="player" data-player data-state="idle">
+      <section class="panel" id="player-panel" data-panel aria-label={t('player.title')} hidden>
+        <header class="panel__head">
+          <p class="panel__title">{t('player.title')}</p>
+          <p class="panel__line">{t('player.line')}</p>
+        </header>
+
+        <div class="now">
+          <div class="deck" aria-hidden="true">
+            <span class="vinyl vinyl--big">
+              <span class="vinyl__label" />
+            </span>
+            <span class="arm" />
+          </div>
+          <div class="now__text">
+            <p class="now__title" data-now-title>{t('player.idle')}</p>
+            <p class="now__artist" data-now-artist />
+          </div>
+        </div>
+
+        <div class="progress">
+          <input type="range" min="0" max="1000" value="0" step="1" data-seek aria-label={t('player.seek')} />
+          <div class="progress__times">
+            <span data-cur>0:00</span>
+            <span data-dur>0:00</span>
+          </div>
+        </div>
+
+        <div class="controls">
+          <button class="ctrl" type="button" data-prev aria-label={t('player.prev')}>
+            <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+              <path d="M4 3v12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+              <path d="M14.5 3.8v10.4a.6.6 0 0 1-.93.5L6.6 9.5a.6.6 0 0 1 0-1l6.97-5.2a.6.6 0 0 1 .93.5Z" fill="currentColor" />
+            </svg>
+          </button>
+          <button class="ctrl ctrl--main" type="button" data-toggle aria-label={labels.play}>
+            <svg class="icon-play" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+              <path d="M6 3.9v12.2a.8.8 0 0 0 1.2.7l9.5-6.1a.8.8 0 0 0 0-1.4L7.2 3.2A.8.8 0 0 0 6 3.9Z" fill="currentColor" />
+            </svg>
+            <svg class="icon-pause" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+              <rect x="5" y="3.5" width="3.4" height="13" rx="1" fill="currentColor" />
+              <rect x="11.6" y="3.5" width="3.4" height="13" rx="1" fill="currentColor" />
+            </svg>
+          </button>
+          <button class="ctrl" type="button" data-next aria-label={t('player.next')}>
+            <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+              <path d="M14 3v12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+              <path d="M3.5 3.8v10.4a.6.6 0 0 0 .93.5l6.97-5.2a.6.6 0 0 0 0-1L4.43 3.3a.6.6 0 0 0-.93.5Z" fill="currentColor" />
+            </svg>
+          </button>
+        </div>
+
+        <p class="list__label">{t('player.list')}</p>
+        <ol class="list">
+          {tracks.map((tr, i) => (
+            <li>
+              <button class="track" type="button" data-track={i}>
+                <span class="track__no">{String(i + 1).padStart(2, '0')}</span>
+                <span class="track__text">
+                  <span class="track__title">{tr.listTitle}</span>
+                  {tr.listArtist && <span class="track__artist">{tr.listArtist}</span>}
+                </span>
+                <span class="eq" aria-hidden="true">
+                  <i />
+                  <i />
+                  <i />
+                </span>
+              </button>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <span class="ticker" data-ticker aria-hidden="true" />
+
+      <button
+        class="disc-btn"
+        type="button"
+        data-disc
+        aria-expanded="false"
+        aria-controls="player-panel"
+        aria-label={labels.open}
+      >
+        <span class="vinyl">
+          <span class="vinyl__label" />
+        </span>
+      </button>
+
+      <audio preload="none" data-audio />
+      <script
+        type="application/json"
+        data-tracks
+        set:html={JSON.stringify(tracks.map(({ src, title, artist }) => ({ src, title, artist })))}
+      />
+      <script type="application/json" data-labels set:html={JSON.stringify(labels)} />
+    </div>
+  )
+}
+
+<script>
+  interface Track {
+    src: string;
+    title: string;
+    artist: string;
+  }
+
+  const root = document.querySelector<HTMLElement>('[data-player]');
+  if (root && window.self === window.top) {
+    const $ = <T extends Element>(sel: string) => root.querySelector<T>(sel)!;
+    const tracks: Track[] = JSON.parse($('[data-tracks]').textContent || '[]');
+    const labels = JSON.parse($('[data-labels]').textContent || '{}');
+    const audio = $<HTMLAudioElement>('[data-audio]');
+    const panel = $<HTMLElement>('[data-panel]');
+    const disc = $<HTMLButtonElement>('[data-disc]');
+    const toggleBtn = $<HTMLButtonElement>('[data-toggle]');
+    const seek = $<HTMLInputElement>('[data-seek]');
+    const cur = $<HTMLElement>('[data-cur]');
+    const dur = $<HTMLElement>('[data-dur]');
+    const nowTitle = $<HTMLElement>('[data-now-title]');
+    const nowArtist = $<HTMLElement>('[data-now-artist]');
+    const ticker = $<HTMLElement>('[data-ticker]');
+    const trackBtns = [...root.querySelectorAll<HTMLButtonElement>('[data-track]')];
+    let index = -1;
+    let seeking = false;
+
+    const fmt = (s: number) =>
+      Number.isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '0:00';
+
+    const setState = (state: 'idle' | 'playing' | 'paused') => {
+      root.dataset.state = state;
+      toggleBtn.setAttribute('aria-label', state === 'playing' ? labels.pause : labels.play);
+    };
+
+    const load = (i: number) => {
+      index = (i + tracks.length) % tracks.length;
+      const tr = tracks[index];
+      audio.src = tr.src;
+      nowTitle.textContent = tr.title;
+      nowArtist.textContent = tr.artist;
+      ticker.textContent = tr.title;
+      trackBtns.forEach((b, j) => b.setAttribute('aria-current', j === index ? 'true' : 'false'));
+      seek.value = '0';
+      cur.textContent = '0:00';
+      dur.textContent = '0:00';
+      if ('mediaSession' in navigator) {
+        navigator.mediaSession.metadata = new MediaMetadata({ title: tr.title, artist: labels.side });
+      }
+    };
+
+    const play = async (i?: number) => {
+      if (i !== undefined && i !== index) load(i);
+      else if (index === -1) load(0);
+      try {
+        await audio.play();
+      } catch {
+        setState('paused');
+      }
+    };
+
+    const togglePlay = () => (audio.paused || index === -1 ? play() : audio.pause());
+
+    const setOpen = (open: boolean) => {
+      panel.hidden = !open;
+      root.dataset.open = open ? 'true' : 'false';
+      disc.setAttribute('aria-expanded', String(open));
+      disc.setAttribute('aria-label', open ? labels.close : labels.open);
+    };
+
+    disc.addEventListener('click', () => setOpen(panel.hidden));
+    toggleBtn.addEventListener('click', togglePlay);
+    $('[data-prev]').addEventListener('click', () => play(index <= 0 ? tracks.length - 1 : index - 1));
+    $('[data-next]').addEventListener('click', () => play(index + 1));
+    trackBtns.forEach((b, i) =>
+      b.addEventListener('click', () => (i === index ? togglePlay() : play(i)))
+    );
+
+    audio.addEventListener('play', () => setState('playing'));
+    audio.addEventListener('pause', () => setState(index === -1 ? 'idle' : 'paused'));
+    audio.addEventListener('loadedmetadata', () => (dur.textContent = fmt(audio.duration)));
+    audio.addEventListener('timeupdate', () => {
+      if (seeking || !audio.duration) return;
+      seek.value = String(Math.round((audio.currentTime / audio.duration) * 1000));
+      cur.textContent = fmt(audio.currentTime);
+      seek.style.setProperty('--p', `${(audio.currentTime / audio.duration) * 100}%`);
+    });
+    // 顺序播放；最后一首放完就停，不循环
+    audio.addEventListener('ended', () => {
+      if (index < tracks.length - 1) play(index + 1);
+      else setState('paused');
+    });
+
+    seek.addEventListener('input', () => {
+      seeking = true;
+      seek.style.setProperty('--p', `${Number(seek.value) / 10}%`);
+      if (audio.duration) cur.textContent = fmt((Number(seek.value) / 1000) * audio.duration);
+    });
+    seek.addEventListener('change', () => {
+      seeking = false;
+      if (index === -1) load(0);
+      if (audio.duration) audio.currentTime = (Number(seek.value) / 1000) * audio.duration;
+    });
+
+    // Esc 或点面板外面收起
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !panel.hidden) {
+        setOpen(false);
+        disc.focus();
+      }
+    });
+    document.addEventListener('click', (e) => {
+      if (!panel.hidden && !root.contains(e.target as Node)) setOpen(false);
+    });
+
+    if ('mediaSession' in navigator) {
+      navigator.mediaSession.setActionHandler('play', () => play());
+      navigator.mediaSession.setActionHandler('pause', () => audio.pause());
+      navigator.mediaSession.setActionHandler('previoustrack', () => play(index - 1));
+      navigator.mediaSession.setActionHandler('nexttrack', () => play(index + 1));
+    }
+  }
+</script>
+
+<style>
+  .player {
+    --size: 3.5rem;
+    position: fixed;
+    z-index: 60;
+    right: max(1rem, env(safe-area-inset-right));
+    bottom: max(1rem, env(safe-area-inset-bottom));
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  :global(html.is-embedded) .player {
+    display: none;
+  }
+
+  @media print {
+    .player {
+      display: none;
+    }
+  }
+
+  /* ---------- 唱片：半透明浅色盘面 + 柔和渐变标签 ---------- */
+
+  .vinyl {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle, transparent 0 33%, rgba(30, 46, 51, 0.1) 33.5% 34%, transparent 34.5%),
+      repeating-radial-gradient(circle, rgba(30, 46, 51, 0.07) 0 1px, transparent 1px 3px),
+      conic-gradient(
+        from 30deg,
+        rgba(255, 255, 255, 0.85),
+        rgba(220, 230, 232, 0.7) 25%,
+        rgba(255, 255, 255, 0.9) 50%,
+        rgba(214, 226, 229, 0.7) 75%,
+        rgba(255, 255, 255, 0.85)
+      );
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.7),
+      0 10px 24px -12px rgba(30, 46, 51, 0.55);
+    animation: spin 5s linear infinite;
+    animation-play-state: paused;
+  }
+
+  .vinyl__label {
+    position: absolute;
+    inset: 32%;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #f4e2d6 0%, #e6c9b8 40%, #a6c1c9 100%);
+  }
+
+  /* 中心孔 */
+  .vinyl__label::after {
+    content: '';
+    position: absolute;
+    inset: 42%;
+    border-radius: 50%;
+    background: var(--c-ink);
+    opacity: 0.75;
+  }
+
+  .player[data-state='playing'] .vinyl {
+    animation-play-state: running;
+  }
+
+  @keyframes spin {
+    to {
+      transform: rotate(1turn);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .vinyl {
+      animation: none;
+    }
+  }
+
+  /* ---------- 收起时的唱片按钮 ---------- */
+
+  .disc-btn {
+    position: relative;
+    width: var(--size);
+    height: var(--size);
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.35);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    cursor: pointer;
+    transition: transform 0.35s var(--ease);
+  }
+
+  .disc-btn:hover {
+    transform: translateY(-3px) scale(1.04);
+  }
+
+  .disc-btn:focus-visible {
+    border-radius: 50%;
+  }
+
+  /* 播放中：唱片外圈一圈很淡的呼吸光 */
+  .player[data-state='playing'] .disc-btn::after {
+    content: '';
+    position: absolute;
+    inset: -5px;
+    border-radius: 50%;
+    border: 1px solid rgba(196, 121, 90, 0.45);
+    animation: pulse 2.4s ease-out infinite;
+  }
+
+  @keyframes pulse {
+    from {
+      opacity: 1;
+      transform: scale(0.96);
+    }
+    to {
+      opacity: 0;
+      transform: scale(1.18);
+    }
+  }
+
+  /* 收起且正在播放时，在唱片左边露出一条小小的曲名 */
+  .ticker {
+    max-width: min(14rem, 50vw);
+    padding: 0.35rem 0.8rem;
+    overflow: hidden;
+    font-size: 0.8125rem;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: var(--c-ink-soft);
+    background: rgba(252, 246, 239, 0.82);
+    border: 1px solid rgba(30, 46, 51, 0.08);
+    border-radius: 999px;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    opacity: 0;
+    transform: translateX(8px);
+    pointer-events: none;
+    transition:
+      opacity 0.35s var(--ease),
+      transform 0.35s var(--ease);
+  }
+
+  .ticker::before {
+    content: '♪ ';
+    color: var(--c-warm);
+  }
+
+  .player[data-state='playing']:not([data-open='true']) .ticker {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* ---------- 展开的面板 ---------- */
+
+  .panel {
+    position: absolute;
+    right: 0;
+    bottom: calc(var(--size) + 0.85rem);
+    width: min(20.5rem, calc(100vw - 2rem));
+    max-height: min(36rem, calc(100dvh - var(--size) - 3rem));
+    overflow-y: auto;
+    padding: 1.25rem 1.25rem 1rem;
+    background: rgba(252, 248, 243, 0.94);
+    border: 1px solid rgba(30, 46, 51, 0.1);
+    border-radius: var(--r-lg);
+    box-shadow: 0 30px 60px -30px rgba(30, 46, 51, 0.5);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    transform-origin: bottom right;
+    animation: panel-in 0.35s var(--ease);
+  }
+
+  .panel[hidden] {
+    display: none;
+  }
+
+  @keyframes panel-in {
+    from {
+      opacity: 0;
+      transform: translateY(10px) scale(0.96);
+    }
+  }
+
+  .panel__title {
+    font-family: var(--f-serif);
+    font-size: 1.125rem;
+    font-weight: 600;
+  }
+
+  .panel__line {
+    margin-top: 0.25rem;
+    font-size: 0.78rem;
+    line-height: 1.6;
+    color: var(--c-ink-faint);
+  }
+
+  .now {
+    display: grid;
+    grid-template-columns: 5.5rem minmax(0, 1fr);
+    align-items: center;
+    gap: 1.6rem;
+    margin-top: 1.1rem;
+  }
+
+  .deck {
+    position: relative;
+    width: 5.5rem;
+    height: 5.5rem;
+  }
+
+  .vinyl--big {
+    width: 100%;
+    height: 100%;
+  }
+
+  /* 唱臂：播放时落到唱片上 */
+  .arm {
+    position: absolute;
+    top: -0.2rem;
+    right: -0.3rem;
+    width: 0.2rem;
+    height: 3.2rem;
+    background: linear-gradient(var(--c-ink-soft), var(--c-ink-faint));
+    border-radius: 2px;
+    transform-origin: 50% 0.2rem;
+    transform: rotate(-4deg);
+    transition: transform 0.6s var(--ease);
+  }
+
+  .arm::before {
+    content: '';
+    position: absolute;
+    top: -0.2rem;
+    left: 50%;
+    width: 0.7rem;
+    height: 0.7rem;
+    translate: -50% 0;
+    border-radius: 50%;
+    background: var(--c-ink-soft);
+  }
+
+  .arm::after {
+    content: '';
+    position: absolute;
+    bottom: -0.15rem;
+    left: 50%;
+    width: 0.45rem;
+    height: 0.6rem;
+    translate: -50% 0;
+    border-radius: 2px;
+    background: var(--c-warm);
+  }
+
+  .player[data-state='playing'] .arm {
+    transform: rotate(22deg);
+  }
+
+  .now__title {
+    font-weight: 600;
+    line-height: 1.4;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .now__artist {
+    margin-top: 0.15rem;
+    font-size: 0.8125rem;
+    color: var(--c-ink-faint);
+  }
+
+  /* ---------- 进度条 ---------- */
+
+  .progress {
+    margin-top: 1rem;
+  }
+
+  .progress input {
+    --p: 0%;
+    width: 100%;
+    height: 1.25rem;
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  .progress input::-webkit-slider-runnable-track {
+    height: 3px;
+    border-radius: 3px;
+    background: linear-gradient(90deg, var(--c-warm) var(--p), rgba(30, 46, 51, 0.14) var(--p));
+  }
+
+  .progress input::-moz-range-track {
+    height: 3px;
+    border-radius: 3px;
+    background: linear-gradient(90deg, var(--c-warm) var(--p), rgba(30, 46, 51, 0.14) var(--p));
+  }
+
+  .progress input::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 0.8rem;
+    height: 0.8rem;
+    margin-top: calc(-0.4rem + 1.5px);
+    border-radius: 50%;
+    background: #fffdf9;
+    border: 2px solid var(--c-warm);
+  }
+
+  .progress input::-moz-range-thumb {
+    width: 0.8rem;
+    height: 0.8rem;
+    border-radius: 50%;
+    background: #fffdf9;
+    border: 2px solid var(--c-warm);
+  }
+
+  .progress__times {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.7rem;
+    color: var(--c-ink-faint);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---------- 控制按钮 ---------- */
+
+  .controls {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 1.25rem;
+    margin-top: 0.5rem;
+  }
+
+  .ctrl {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    color: var(--c-ink-soft);
+    background: transparent;
+    border: 0;
+    border-radius: 50%;
+    cursor: pointer;
+    transition:
+      background 0.25s var(--ease),
+      color 0.25s var(--ease);
+  }
+
+  .ctrl:hover {
+    color: var(--c-ink);
+    background: rgba(30, 46, 51, 0.06);
+  }
+
+  .ctrl--main {
+    width: 3.1rem;
+    height: 3.1rem;
+    color: #fffdf9;
+    background: var(--c-ink);
+  }
+
+  .ctrl--main:hover {
+    color: #fffdf9;
+    background: var(--c-warm);
+  }
+
+  .icon-pause,
+  .player[data-state='playing'] .icon-play {
+    display: none;
+  }
+
+  .player[data-state='playing'] .icon-pause {
+    display: block;
+  }
+
+  /* ---------- 曲目表 ---------- */
+
+  .list__label {
+    margin-top: 1rem;
+    padding-top: 0.85rem;
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    color: var(--c-ink-faint);
+    border-top: 1px solid rgba(30, 46, 51, 0.08);
+  }
+
+  .list {
+    list-style: none;
+    margin: 0.4rem 0 0;
+    padding: 0;
+  }
+
+  .track {
+    display: grid;
+    grid-template-columns: 1.75rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0.5rem 0.55rem;
+    font: inherit;
+    text-align: left;
+    color: inherit;
+    background: transparent;
+    border: 0;
+    border-radius: var(--r-sm);
+    cursor: pointer;
+    transition: background 0.25s var(--ease);
+  }
+
+  .track:hover {
+    background: rgba(30, 46, 51, 0.05);
+  }
+
+  .track[aria-current='true'] {
+    background: rgba(230, 201, 184, 0.35);
+  }
+
+  .track__no {
+    font-size: 0.75rem;
+    color: var(--c-ink-faint);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .track__text {
+    display: grid;
+    min-width: 0;
+  }
+
+  .track__title,
+  .track__artist {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .track__title {
+    font-size: 0.875rem;
+    line-height: 1.45;
+  }
+
+  .track__artist {
+    font-size: 0.75rem;
+    color: var(--c-ink-faint);
+  }
+
+  /* 正在播放的那首：三根跳动的小柱子 */
+  .eq {
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 0.8rem;
+    opacity: 0;
+  }
+
+  .eq i {
+    width: 2px;
+    height: 100%;
+    background: var(--c-warm);
+    border-radius: 1px;
+    transform-origin: bottom;
+    transform: scaleY(0.35);
+  }
+
+  .track[aria-current='true'] .eq {
+    opacity: 1;
+  }
+
+  .player[data-state='playing'] .track[aria-current='true'] .eq i {
+    animation: eq 0.9s ease-in-out infinite alternate;
+  }
+
+  .eq i:nth-child(2) {
+    animation-delay: -0.3s !important;
+  }
+
+  .eq i:nth-child(3) {
+    animation-delay: -0.6s !important;
+  }
+
+  @keyframes eq {
+    to {
+      transform: scaleY(1);
+    }
+  }
+
+  @media (max-width: 640px) {
+    .player {
+      --size: 3rem;
+    }
+  }
+</style>

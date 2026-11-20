@@ -1,7 +1,9 @@
 ---
+import { Image } from 'astro:assets';
 import Section from './Section.astro';
-import type { Lang } from '../i18n/ui';
-import { useTranslations } from '../i18n/utils';
+import { lifeCategories, type Lang } from '../i18n/ui';
+import { useTranslations, localizedHref } from '../i18n/utils';
+import { getLifeSummary } from '../lib/life';
 
 interface Props {
   lang: Lang;
@@ -9,14 +11,18 @@ interface Props {
 const { lang } = Astro.props;
 const t = useTranslations(lang);
 
-// 内容来自 内容.md 第 5 节。首版还没有可公开的生活照片，
-// 因此用编辑式图形承接主题，不用素材图冒充 Komiu 的真实经历。
+// 内容来自 内容.md 第 5 节。每张卡片点进去是独立页面：旅行手账 / 摄影 / 手作。
+// 还没有照片时，用编辑式图形承接主题，不用素材图冒充 Komiu 的真实经历；
+// 往 asserts/life/<分类>/ 里放了照片之后，卡片会自动换成真实照片。
 // scene 决定视觉装饰，与语言无关，单独维护在这里
 const scenes = ['travel', 'photo', 'craft'] as const;
+const summaries = await Promise.all(lifeCategories.map((c) => getLifeSummary(c)));
 const slices = t('life.slices').map((s, i) => ({
   ...s,
   number: String(i + 1).padStart(2, '0'),
   scene: scenes[i],
+  href: localizedHref(lang, `/life/${lifeCategories[i]}/`),
+  summary: summaries[i],
 }));
 ---
 
@@ -25,46 +31,73 @@ const slices = t('life.slices').map((s, i) => ({
     {
       slices.map((slice, i) => (
         <li class={`slice slice--${slice.scene}`} data-reveal style={`--d:${i * 90}ms`}>
-          <div class="slice__visual" aria-hidden="true">
-            <span class="slice__mark">{slice.mark}</span>
+          <a class="slice__link" href={slice.href}>
+            {slice.summary.preview.length > 0 ? (
+              <div class="slice__visual slice__visual--photos" aria-hidden="true">
+                {slice.summary.preview.map((p, j) => (
+                  <Image
+                    class={`preview preview--${j}`}
+                    src={p.src}
+                    alt=""
+                    widths={[400, 800]}
+                    sizes="(max-width: 640px) 82vw, (max-width: 900px) 46vw, 30vw"
+                    loading="lazy"
+                  />
+                ))}
+                <span class="slice__mark">{slice.mark}</span>
+                {slice.summary.photos > 0 && (
+                  <span class="photo-count">{t('life.photoCount')(slice.summary.photos)}</span>
+                )}
+              </div>
+            ) : (
+              <div class="slice__visual" aria-hidden="true">
+                <span class="slice__mark">{slice.mark}</span>
 
-            {slice.scene === 'travel' && (
-              <>
-                <span class="route route--one" />
-                <span class="route route--two" />
-                <span class="ticket">03 : 17</span>
-              </>
+                {slice.scene === 'travel' && (
+                  <>
+                    <span class="route route--one" />
+                    <span class="route route--two" />
+                    <span class="ticket">03 : 17</span>
+                  </>
+                )}
+
+                {slice.scene === 'photo' && (
+                  <>
+                    <span class="light" />
+                    <span class="focus focus--tl" />
+                    <span class="focus focus--br" />
+                    <span class="exposure">1/125&nbsp;&nbsp; f/2.8</span>
+                  </>
+                )}
+
+                {slice.scene === 'craft' && (
+                  <>
+                    <span class="paper paper--back" />
+                    <span class="paper paper--front" />
+                    <span class="thread" />
+                  </>
+                )}
+              </div>
             )}
 
-            {slice.scene === 'photo' && (
-              <>
-                <span class="light" />
-                <span class="focus focus--tl" />
-                <span class="focus focus--br" />
-                <span class="exposure">1/125&nbsp;&nbsp; f/2.8</span>
-              </>
-            )}
-
-            {slice.scene === 'craft' && (
-              <>
-                <span class="paper paper--back" />
-                <span class="paper paper--front" />
-                <span class="thread" />
-              </>
-            )}
-          </div>
-
-          <article class="slice__body">
-            <header class="slice__top">
-              <span class="slice__number">{slice.number}</span>
-              <p class="slice__english">{slice.english}</p>
-            </header>
-            <h3>{slice.title}</h3>
-            <p class="slice__line">{slice.line}</p>
-            <ul class="slice__details" aria-label={slice.title}>
-              {slice.details.map((detail) => <li>{detail}</li>)}
-            </ul>
-          </article>
+            <article class="slice__body">
+              <header class="slice__top">
+                <span class="slice__number">{slice.number}</span>
+                <p class="slice__english">{slice.english}</p>
+              </header>
+              <h3>{slice.title}</h3>
+              <p class="slice__line">{slice.line}</p>
+              <ul class="slice__details" aria-label={slice.title}>
+                {slice.details.map((detail) => <li>{detail}</li>)}
+              </ul>
+              <span class="slice__cta">
+                {slice.cta}
+                <svg width="16" height="10" viewBox="0 0 16 10" fill="none" aria-hidden="true">
+                  <path d="M1 5h13m0 0-4-4m4 4-4 4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </span>
+            </article>
+          </a>
         </li>
       ))
     }
@@ -112,6 +145,99 @@ const slices = t('life.slices').map((s, i) => ({
     border-color: rgba(30, 46, 51, 0.18);
     background: rgba(255, 255, 255, 0.58);
     box-shadow: 0 22px 42px -34px rgba(30, 46, 51, 0.5);
+  }
+
+  .slice__link {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .slice__link:focus-visible {
+    outline-offset: -3px;
+    border-radius: var(--r-md);
+  }
+
+  /* ---------- 有照片时：真实照片做封面 ---------- */
+
+  .slice__visual--photos {
+    background: var(--c-mist);
+  }
+
+  .slice__visual--photos :global(.preview) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.8s var(--ease);
+  }
+
+  /* 第二、三张做成叠在右下角的小相片，像随手夹进去的 */
+  .slice__visual--photos :global(.preview--1),
+  .slice__visual--photos :global(.preview--2) {
+    inset: auto;
+    z-index: 1;
+    width: 34%;
+    height: auto;
+    aspect-ratio: 4 / 5;
+    border: 4px solid #fffdf9;
+    border-radius: 3px;
+    box-shadow: 0 12px 22px -12px rgba(30, 46, 51, 0.55);
+  }
+
+  .slice__visual--photos :global(.preview--1) {
+    right: 7%;
+    bottom: 9%;
+    rotate: 5deg;
+  }
+
+  .slice__visual--photos :global(.preview--2) {
+    right: 26%;
+    bottom: 5%;
+    rotate: -4deg;
+    z-index: 0;
+  }
+
+  .slice:hover .slice__visual--photos :global(.preview--0) {
+    transform: scale(1.04);
+  }
+
+  .slice:hover .slice__visual--photos :global(.preview--1) {
+    transform: translateY(-4px) rotate(2deg);
+  }
+
+  .slice__visual--photos::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(200deg, transparent 45%, rgba(30, 46, 51, 0.45));
+    pointer-events: none;
+  }
+
+  .slice__visual--photos .slice__mark {
+    left: 8%;
+    right: auto;
+    top: auto;
+    bottom: 6%;
+    z-index: 3;
+    font-size: clamp(3.5rem, 6vw, 5.5rem);
+    color: rgba(252, 246, 239, 0.95);
+    text-shadow: 0 4px 24px rgba(30, 46, 51, 0.35);
+  }
+
+  .photo-count {
+    position: absolute;
+    z-index: 3;
+    top: 0.9rem;
+    right: 0.9rem;
+    padding: 0.15rem 0.6rem;
+    font-size: 0.75rem;
+    color: var(--c-ink);
+    background: rgba(252, 246, 239, 0.86);
+    border-radius: 999px;
   }
 
   /* 视觉区不用素材图：三幅构图分别取“路途 / 取景 / 手感”的意象。 */
@@ -325,7 +451,15 @@ const slices = t('life.slices').map((s, i) => ({
   /* ---------- 卡片文字 ---------- */
 
   .slice__body {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
     padding: clamp(1.25rem, 2.5vw, 1.75rem);
+  }
+
+  .slice__cta {
+    margin-top: auto !important;
+    padding-top: 1.4rem;
   }
 
   .slice__top {
@@ -384,6 +518,31 @@ const slices = t('life.slices').map((s, i) => ({
     border-radius: 50%;
     background: var(--c-warm);
     opacity: 0.65;
+  }
+
+  /* 卡片底部的入口提示，箭头在 hover 时往前走一步 */
+  .slice__cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 1.4rem;
+    font-size: 0.875rem;
+    color: var(--c-ink-soft);
+    transition: color 0.3s var(--ease);
+  }
+
+  .slice__cta svg {
+    transition: transform 0.35s var(--ease);
+  }
+
+  .slice:hover .slice__cta,
+  .slice__link:focus-visible .slice__cta {
+    color: var(--c-warm);
+  }
+
+  .slice:hover .slice__cta svg,
+  .slice__link:focus-visible .slice__cta svg {
+    transform: translateX(5px);
   }
 
   /* ---------- 手写旁注与电子展状态 ---------- */
@@ -448,6 +607,9 @@ const slices = t('life.slices').map((s, i) => ({
 
     .slice:last-child {
       grid-column: 1 / -1;
+    }
+
+    .slice:last-child .slice__link {
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     }
@@ -482,6 +644,10 @@ const slices = t('life.slices').map((s, i) => ({
       flex: 0 0 min(82vw, 21rem);
       display: block;
       scroll-snap-align: start;
+    }
+
+    .slice:last-child .slice__link {
+      display: flex;
     }
 
     .slice:last-child .slice__visual,

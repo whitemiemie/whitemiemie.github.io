@@ -1,5 +1,6 @@
 import { defineCollection, z } from 'astro:content';
 import { glob } from 'astro/loaders';
+import { slugify } from './lib/slug.mjs';
 
 /**
  * 项目集合。
@@ -20,8 +21,11 @@ const projects = defineCollection({
     /** 我的角色（首页要突出） */
     role: z.string(),
     period: z.string(),
-    /** 严格区分阶段，不把计划写成成果（内容.md 13）；文案在 src/i18n/ui.ts 按语言翻译 */
-    status: z.enum(['wip', 'poc', 'live']),
+    /**
+     * 严格区分阶段，不把计划写成成果（内容.md 13）；文案在 src/i18n/ui.ts 按语言翻译。
+     * concept = 构思中（比 poc 更早，还没有任何原型）
+     */
+    status: z.enum(['concept', 'wip', 'poc', 'live']),
     /** 一条最想让人带走的收获（首页要突出） */
     learned: z.string(),
     /** 封面图，没有就不渲染图位，不放占位图 */
@@ -32,4 +36,50 @@ const projects = defineCollection({
   }),
 });
 
-export const collections = { projects };
+/**
+ * 课程笔记。
+ * 源文件在 Obsidian 库「个人知识笔记库/笔记/心理学/<课程>」，用 scripts/sync-notes.sh 同步进来。
+ * 目录名 = 课程（如 psy111），文件名经 slugify 后成为网址，如 /notes/psy111/06-memory/
+ */
+const notes = defineCollection({
+  loader: glob({
+    pattern: '**/*.md',
+    base: './src/content/notes',
+    generateId: ({ entry }) =>
+      entry
+        .replace(/\.md$/, '')
+        .split('/')
+        .map((part) => slugify(part))
+        .join('/'),
+  }),
+  schema: z
+    .object({
+      course: z.string(),
+      lecture: z.number(),
+      title: z.string(),
+      created: z.coerce.date().optional(),
+      updated: z.coerce.date().optional(),
+    })
+    .passthrough(),
+});
+
+/**
+ * 生活切片的文字部分（照片本身由 src/lib/life.ts 直接从文件夹读取）。
+ * asserts/life slices/<分类>/<相册文件夹>/<任意名字>.md —— 每个相册一份，可选；
+ * 可以只写正文，也可以在开头加 frontmatter 写标题、地点、日期。
+ */
+const life = defineCollection({
+  loader: glob({ pattern: ['**/*.md', '!**/README.md'], base: './asserts/life slices' }),
+  schema: z.object({
+    title: z.string().optional(),
+    place: z.string().optional(),
+    /** 2026-01 或 2026-01-15 都可以 */
+    date: z.union([z.date(), z.string()]).optional(),
+    /** 封面照片的文件名，不写就用第一张 */
+    cover: z.string().optional(),
+    /** 手动排序用，小的在前；不写就按日期 / 文件夹名 */
+    order: z.number().optional(),
+  }),
+});
+
+export const collections = { projects, notes, life };

@@ -2,6 +2,7 @@
 import '../styles/tokens.css';
 import { htmlLang, type Lang } from '../i18n/ui';
 import { useTranslations } from '../i18n/utils';
+import MusicPlayer from '../components/MusicPlayer.astro';
 
 interface Props {
   lang: Lang;
@@ -32,6 +33,11 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <meta property="og:url" content={canonical} />
     <meta name="twitter:card" content="summary_large_image" />
 
+    <!-- 被首页的笔记阅读窗口用 iframe 嵌入时，只显示正文（隐藏导航、页脚、唱片机） -->
+    <script is:inline>
+      if (window.self !== window.top) document.documentElement.classList.add('is-embedded');
+    </script>
+
     <!-- 首屏手写体：预加载，避免问候语闪烁 -->
     <link
       rel="preload"
@@ -51,6 +57,9 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
 
     <a class="skip" href="#main">{t('skipToContent')}</a>
     <slot />
+
+    <!-- 右下角的唱片机：全站共用，嵌入模式下自动隐藏 -->
+    <MusicPlayer lang={lang} />
 
     <!--
       入场动画：任何带 data-reveal 的元素滚动进视口时淡入上浮。

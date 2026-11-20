@@ -1,4 +1,5 @@
 import { defineConfig } from 'astro/config';
+import remarkObsidian from './src/lib/remark-obsidian.mjs';
 
 export default defineConfig({
   site: 'https://whitemiemie.github.io',
@@ -8,6 +9,15 @@ export default defineConfig({
     defaultLocale: 'en',
     routing: {
       prefixDefaultLocale: false,
+    },
+  },
+  markdown: {
+    // 笔记来自 Obsidian：支持 callout 与 [[双链]]
+    remarkPlugins: [remarkObsidian],
+    syntaxHighlight: {
+      type: 'shiki',
+      // mermaid 代码块交给浏览器端的 mermaid 画成图，不做语法高亮
+      excludeLangs: ['mermaid', 'math'],
     },
   },
   build: {

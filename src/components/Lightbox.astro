@@ -1,0 +1,229 @@
+---
+/**
+ * 看大图。页面里任何 <a data-lightbox data-group="..."> 都会被接管：
+ * 点开在当前页全屏看，同组可以左右切换（键盘 ← →、手机左右滑），Esc 关闭。
+ * 没有 JS 时链接直接打开原图。
+ */
+import type { Lang } from '../i18n/ui';
+import { useTranslations } from '../i18n/utils';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = useTranslations(lang);
+---
+
+<dialog class="lb" data-lightbox-dialog aria-label="Photo">
+  <figure class="lb__figure">
+    <img class="lb__img" data-lb-img alt="" />
+    <figcaption class="lb__caption">
+      <span data-lb-caption></span>
+      <span class="lb__count" data-lb-count></span>
+    </figcaption>
+  </figure>
+
+  <button class="lb__btn lb__btn--prev" type="button" data-lb-prev aria-label={t('lightbox.prev')}>
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <path d="M12.5 4 6.5 10l6 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path>
+    </svg>
+  </button>
+  <button class="lb__btn lb__btn--next" type="button" data-lb-next aria-label={t('lightbox.next')}>
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <path d="m7.5 4 6 6-6 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path>
+    </svg>
+  </button>
+  <button class="lb__btn lb__btn--close" type="button" data-lb-close aria-label={t('lightbox.close')}>
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path d="m2 2 12 12M14 2 2 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path>
+    </svg>
+  </button>
+</dialog>
+
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>('[data-lightbox-dialog]');
+  if (dialog && typeof dialog.showModal === 'function') {
+    const img = dialog.querySelector<HTMLImageElement>('[data-lb-img]')!;
+    const caption = dialog.querySelector<HTMLElement>('[data-lb-caption]')!;
+    const count = dialog.querySelector<HTMLElement>('[data-lb-count]')!;
+    const prevBtn = dialog.querySelector<HTMLButtonElement>('[data-lb-prev]')!;
+    const nextBtn = dialog.querySelector<HTMLButtonElement>('[data-lb-next]')!;
+    let items: HTMLAnchorElement[] = [];
+    let index = 0;
+    let opener: HTMLElement | null = null;
+
+    const show = (i: number) => {
+      index = (i + items.length) % items.length;
+      const a = items[index];
+      dialog.dataset.loading = '';
+      img.onload = () => delete dialog.dataset.loading;
+      img.src = a.href;
+      img.alt = a.querySelector('img')?.alt ?? '';
+      caption.textContent = a.dataset.caption ?? '';
+      count.textContent = items.length > 1 ? `${index + 1} / ${items.length}` : '';
+      const multi = items.length > 1;
+      prevBtn.hidden = !multi;
+      nextBtn.hidden = !multi;
+      // 预加载下一张，左右切换不闪白
+      if (multi) new Image().src = items[(index + 1) % items.length].href;
+    };
+
+    document.addEventListener('click', (e) => {
+      const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[data-lightbox]');
+      if (!a) return;
+      if (e.metaKey || e.ctrlKey || e.shiftKey || (e as MouseEvent).button !== 0) return;
+      e.preventDefault();
+      const group = a.dataset.group;
+      items = [...document.querySelectorAll<HTMLAnchorElement>(`a[data-lightbox][data-group="${group}"]`)];
+      opener = a;
+      show(items.indexOf(a));
+      dialog.showModal();
+    });
+
+    prevBtn.addEventListener('click', () => show(index - 1));
+    nextBtn.addEventListener('click', () => show(index + 1));
+    dialog.querySelector('[data-lb-close]')!.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('close', () => {
+      img.removeAttribute('src');
+      opener?.focus();
+    });
+
+    // 点空白处关闭（点图片本身不关）
+    dialog.addEventListener('click', (e) => {
+      const target = e.target as HTMLElement;
+      if (target === dialog || target.classList.contains('lb__figure')) dialog.close();
+    });
+
+    dialog.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') show(index - 1);
+      if (e.key === 'ArrowRight') show(index + 1);
+    });
+
+    // 手机左右滑
+    let startX = 0;
+    dialog.addEventListener('touchstart', (e) => (startX = e.touches[0].clientX), { passive: true });
+    dialog.addEventListener('touchend', (e) => {
+      const dx = e.changedTouches[0].clientX - startX;
+      if (Math.abs(dx) > 50 && items.length > 1) show(index + (dx < 0 ? 1 : -1));
+    });
+  }
+</script>
+
+<style>
+  .lb {
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: rgba(24, 34, 38, 0.92);
+    color: var(--c-cream);
+  }
+
+  .lb[open] {
+    display: grid;
+    place-items: center;
+    animation: lb-in 0.3s var(--ease);
+  }
+
+  .lb::backdrop {
+    background: transparent;
+  }
+
+  @keyframes lb-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  .lb__figure {
+    display: grid;
+    place-items: center;
+    gap: 0.9rem;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: clamp(3.5rem, 6vw, 4.5rem) clamp(1rem, 7vw, 6rem) 1.25rem;
+  }
+
+  .lb__img {
+    max-width: 100%;
+    max-height: calc(100dvh - 9rem);
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    border-radius: 4px;
+    box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.6);
+    transition: opacity 0.25s var(--ease);
+  }
+
+  .lb[data-loading] .lb__img {
+    opacity: 0.25;
+  }
+
+  .lb__caption {
+    display: flex;
+    gap: 1rem;
+    font-size: 0.875rem;
+    color: rgba(252, 246, 239, 0.8);
+  }
+
+  .lb__count {
+    font-variant-numeric: tabular-nums;
+    color: rgba(252, 246, 239, 0.55);
+  }
+
+  .lb__btn {
+    position: fixed;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    color: var(--c-cream);
+    background: rgba(252, 246, 239, 0.1);
+    border: 1px solid rgba(252, 246, 239, 0.18);
+    border-radius: 50%;
+    cursor: pointer;
+    transition: background 0.25s var(--ease);
+  }
+
+  .lb__btn:hover {
+    background: rgba(252, 246, 239, 0.22);
+  }
+
+  .lb__btn[hidden] {
+    display: none;
+  }
+
+  .lb__btn--prev {
+    left: clamp(0.5rem, 2vw, 1.5rem);
+    top: 50%;
+    translate: 0 -50%;
+  }
+
+  .lb__btn--next {
+    right: clamp(0.5rem, 2vw, 1.5rem);
+    top: 50%;
+    translate: 0 -50%;
+  }
+
+  .lb__btn--close {
+    top: clamp(0.75rem, 2vw, 1.25rem);
+    right: clamp(0.75rem, 2vw, 1.25rem);
+  }
+
+  :global(html:has(.lb[open])) {
+    overflow: hidden;
+  }
+
+  @media (max-width: 640px) {
+    .lb__btn--prev,
+    .lb__btn--next {
+      top: auto;
+      bottom: 1rem;
+      translate: none;
+    }
+  }
+</style>

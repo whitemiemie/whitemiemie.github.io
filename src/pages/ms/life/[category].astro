@@ -1,0 +1,12 @@
+---
+import LifePage from '../../../components/pages/LifePage.astro';
+import { lifeCategories } from '../../../i18n/ui';
+
+export function getStaticPaths() {
+  return lifeCategories.map((category) => ({ params: { category }, props: { category } }));
+}
+
+const { category } = Astro.props;
+---
+
+<LifePage lang="ms" category={category} />

@@ -1,0 +1,522 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Nav from '../Nav.astro';
+import Footer from '../Footer.astro';
+import type { Lang } from '../../i18n/ui';
+import { useTranslations, localizedHref } from '../../i18n/utils';
+import { getCourseNotes, noteTitle, lectureNo, type Note } from '../../lib/notes';
+
+interface Props {
+  lang: Lang;
+  note: Note;
+}
+const { lang, note } = Astro.props;
+const t = useTranslations(lang);
+const { Content } = await render(note);
+const d = note.data;
+const title = noteTitle(note);
+const course = d.course.toUpperCase();
+
+const siblings = await getCourseNotes(note.id.split('/')[0]);
+const idx = siblings.findIndex((n) => n.id === note.id);
+const prev = idx > 0 ? siblings[idx - 1] : undefined;
+const next = idx >= 0 && idx < siblings.length - 1 ? siblings[idx + 1] : undefined;
+const linkOf = (n: Note) => localizedHref(lang, `/notes/${n.id}/`);
+
+const backHref = localizedHref(lang, '/#notes');
+const langNotice = t('note.langNotice');
+const created = d.created
+  ? d.created.toISOString().slice(0, 10).replaceAll('-', '.')
+  : undefined;
+---
+
+<Base
+  lang={lang}
+  title={`${course} · ${lectureNo(note)} ${title.en} — Komiu`}
+  description={`${course} ${title.en}${title.zh ? `（${title.zh}）` : ''}`}
+>
+  <div class="topwash"></div>
+
+  <div class="navbar chrome">
+    <Nav lang={lang} currentPath={`/notes/${note.id}/`} />
+  </div>
+
+  <div class="wrap" id="main">
+    <a class="back chrome" href={backHref}>
+      <svg width="16" height="10" viewBox="0 0 16 10" fill="none" aria-hidden="true">
+        <path d="M15 5H2m0 0 4-4M2 5l4 4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"></path>
+      </svg>
+      {t('note.back')}
+    </a>
+
+    <p class="meta">
+      <span>{course}</span>
+      <span aria-hidden="true">·</span>
+      <span>{t('note.lecture')(d.lecture)}</span>
+      {
+        created && (
+          <>
+            <span aria-hidden="true">·</span>
+            <span>
+              {t('note.created')} {created}
+            </span>
+          </>
+        )
+      }
+    </p>
+
+    {langNotice && <p class="lang-notice">{langNotice}</p>}
+
+    <article class="note-prose" lang="zh-Hans">
+      <Content />
+    </article>
+
+    {
+      (prev || next) && (
+        <nav class="pager" aria-label={course}>
+          {prev ? (
+            <a class="pager__link" href={linkOf(prev)}>
+              <span class="pager__dir">← {t('note.prev')}</span>
+              <span class="pager__title">
+                {lectureNo(prev)} {noteTitle(prev).en}
+              </span>
+            </a>
+          ) : (
+            <span />
+          )}
+          {next && (
+            <a class="pager__link pager__link--next" href={linkOf(next)}>
+              <span class="pager__dir">{t('note.next')} →</span>
+              <span class="pager__title">
+                {lectureNo(next)} {noteTitle(next).en}
+              </span>
+            </a>
+          )}
+        </nav>
+      )
+    }
+  </div>
+
+  <div class="chrome">
+    <Footer />
+  </div>
+</Base>
+
+<script>
+  // mermaid 图只在有图的笔记里按需加载（包很大，不进首页）
+  // Astro 对排除高亮的语言输出 <pre><code class="language-mermaid">
+  const blocks = [...document.querySelectorAll<HTMLElement>('pre > code.language-mermaid')].map(
+    (code) => code.parentElement!
+  );
+  if (blocks.length) {
+    (async () => {
+      const { default: mermaid } = await import('mermaid');
+      mermaid.initialize({
+        startOnLoad: false,
+        securityLevel: 'strict',
+        theme: 'base',
+        fontFamily: getComputedStyle(document.body).fontFamily,
+        themeVariables: {
+          background: 'transparent',
+          primaryColor: '#fcf6ef',
+          primaryBorderColor: '#a6c1c9',
+          primaryTextColor: '#1e2e33',
+          secondaryColor: '#e9f0ee',
+          tertiaryColor: '#f4e2d6',
+          lineColor: '#7da4b4',
+          textColor: '#46595f',
+          fontSize: '14px',
+          clusterBkg: 'rgba(255,255,255,0.5)',
+          clusterBorder: '#c9d8dc',
+          edgeLabelBackground: '#fbf8f3',
+        },
+      });
+      let i = 0;
+      for (const pre of blocks) {
+        const code = pre.textContent ?? '';
+        try {
+          const { svg } = await mermaid.render(`mermaid-${i++}`, code);
+          const figure = document.createElement('figure');
+          figure.className = 'mermaid-figure';
+          figure.innerHTML = svg;
+          pre.replaceWith(figure);
+          // 很宽的横向流程图不要缩到看不清：最多缩到原尺寸的 80%，再宽就横向滚动
+          const el = figure.querySelector('svg');
+          const natural = el?.viewBox.baseVal?.width;
+          if (el && natural) {
+            const room = figure.clientWidth - 40;
+            el.style.maxWidth = 'none';
+            el.style.width = `${natural <= room ? natural : Math.max(room, natural * 0.8)}px`;
+          }
+        } catch {
+          pre.classList.add('mermaid-failed');
+        }
+      }
+    })();
+  }
+</script>
+
+<style>
+  .topwash {
+    position: absolute;
+    inset: 0 0 auto;
+    height: min(58vh, 34rem);
+    pointer-events: none;
+    z-index: -1;
+    background:
+      radial-gradient(60% 70% at 12% 0%, #fdfaf5 0%, rgba(253, 250, 245, 0) 70%),
+      radial-gradient(70% 80% at 72% 8%, rgba(120, 162, 179, 0.3) 0%, rgba(120, 162, 179, 0) 72%),
+      linear-gradient(180deg, #e3ebe9 0%, #edf0eb 40%, rgba(252, 246, 239, 0) 100%);
+    -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent);
+    mask-image: linear-gradient(180deg, #000 55%, transparent);
+  }
+
+  .navbar {
+    max-width: 82rem;
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+  }
+
+  .wrap {
+    max-width: 46rem;
+    margin-inline: auto;
+    padding: clamp(1rem, 3vw, 2rem) var(--gutter) var(--stack);
+  }
+
+  .back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: clamp(1.75rem, 4vw, 2.75rem);
+    font-size: 0.875rem;
+    color: var(--c-ink-soft);
+    text-decoration: none;
+    transition: color 0.25s var(--ease);
+  }
+
+  .back:hover {
+    color: var(--c-warm);
+  }
+
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    font-size: 0.8125rem;
+    letter-spacing: 0.06em;
+    color: var(--c-ink-faint);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .lang-notice {
+    margin-top: 0.75rem;
+    font-size: 0.8125rem;
+    color: var(--c-ink-faint);
+  }
+
+  /* ---------- 被嵌入阅读窗口时：只留正文 ---------- */
+
+  :global(html.is-embedded) .chrome {
+    display: none;
+  }
+
+  :global(html.is-embedded) .topwash {
+    display: none;
+  }
+
+  :global(html.is-embedded body) {
+    background: #fbf8f3;
+  }
+
+  :global(html.is-embedded .page-bg) {
+    display: none;
+  }
+
+  :global(html.is-embedded) .wrap {
+    padding-top: clamp(1.5rem, 4vw, 2.5rem);
+    padding-bottom: 4rem;
+  }
+
+  /* ---------- 正文排版 ---------- */
+
+  .note-prose {
+    margin-top: 0.6rem;
+    font-size: 1rem;
+    line-height: 1.85;
+  }
+
+  .note-prose :global(h1) {
+    font-size: clamp(1.6rem, 1.2rem + 1.8vw, 2.4rem);
+    margin-bottom: 1.75rem;
+  }
+
+  .note-prose :global(h2) {
+    margin: 3rem 0 1rem;
+    font-size: 1.3rem;
+    padding-left: 0.9rem;
+    border-left: 3px solid var(--c-warm-soft);
+  }
+
+  .note-prose :global(h3) {
+    margin: 2.25rem 0 0.75rem;
+    font-size: 1.075rem;
+  }
+
+  .note-prose :global(h4) {
+    margin: 1.75rem 0 0.5rem;
+    font-size: 1rem;
+  }
+
+  .note-prose :global(p) {
+    margin-block: 0.9rem;
+  }
+
+  .note-prose :global(ul),
+  .note-prose :global(ol) {
+    margin-block: 0.9rem;
+    padding-left: 1.3rem;
+  }
+
+  .note-prose :global(li) {
+    margin-block: 0.4rem;
+  }
+
+  .note-prose :global(li::marker) {
+    color: var(--c-ink-faint);
+  }
+
+  .note-prose :global(strong) {
+    font-weight: 600;
+    color: var(--c-ink);
+    background: linear-gradient(transparent 62%, rgba(230, 201, 184, 0.55) 62%);
+  }
+
+  .note-prose :global(a) {
+    color: var(--c-ink);
+    text-decoration-color: var(--c-warm);
+    text-underline-offset: 3px;
+  }
+
+  .note-prose :global(a:hover) {
+    color: var(--c-warm);
+  }
+
+  .note-prose :global(.wikilink--pending) {
+    font-style: normal;
+    color: var(--c-ink-faint);
+    border-bottom: 1px dashed rgba(95, 114, 120, 0.5);
+    cursor: help;
+  }
+
+  .note-prose :global(code) {
+    padding: 0.08em 0.38em;
+    font-size: 0.85em;
+    background: rgba(166, 193, 201, 0.25);
+    border-radius: 4px;
+  }
+
+  .note-prose :global(pre) {
+    margin-block: 1.25rem;
+    padding: 1rem 1.2rem;
+    overflow-x: auto;
+    font-size: 0.85rem;
+    line-height: 1.6;
+    border-radius: var(--r-sm);
+  }
+
+  .note-prose :global(pre code) {
+    padding: 0;
+    background: none;
+  }
+
+  /* mermaid 还没画出来之前（或画失败时），先当普通代码块显示 */
+  .note-prose :global(pre:has(> code.language-mermaid)) {
+    color: var(--c-ink-faint);
+    background: rgba(255, 255, 255, 0.5);
+    border: 1px dashed rgba(30, 46, 51, 0.12);
+  }
+
+  .note-prose :global(.mermaid-figure) {
+    margin: 1.75rem 0;
+    padding: 1.25rem;
+    overflow-x: auto;
+    text-align: center;
+    background: rgba(255, 255, 255, 0.55);
+    border: 1px solid rgba(30, 46, 51, 0.08);
+    border-radius: var(--r-md);
+  }
+
+  .note-prose :global(.mermaid-figure svg) {
+    max-width: 100%;
+    height: auto;
+  }
+
+  /* 表格：窄屏可横向滚动 */
+  .note-prose :global(table) {
+    display: block;
+    width: 100%;
+    margin-block: 1.5rem;
+    overflow-x: auto;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+    line-height: 1.65;
+  }
+
+  .note-prose :global(th),
+  .note-prose :global(td) {
+    padding: 0.6rem 0.8rem;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid rgba(30, 46, 51, 0.1);
+  }
+
+  .note-prose :global(th) {
+    font-weight: 600;
+    white-space: nowrap;
+    background: rgba(166, 193, 201, 0.18);
+  }
+
+  .note-prose :global(blockquote) {
+    margin: 1.25rem 0;
+    padding-left: 1rem;
+    color: var(--c-ink-soft);
+    border-left: 2px solid rgba(30, 46, 51, 0.15);
+  }
+
+  .note-prose :global(hr) {
+    margin: 2.5rem 0;
+    border: 0;
+    border-top: 1px solid rgba(30, 46, 51, 0.12);
+  }
+
+  .note-prose :global(input[type='checkbox']) {
+    accent-color: var(--c-warm);
+  }
+
+  /* ---------- Obsidian callout ---------- */
+
+  .note-prose :global(.callout) {
+    --cc: #7da4b4;
+    --cb: rgba(166, 193, 201, 0.16);
+    margin: 1.25rem 0;
+    padding: 0.85rem 1.1rem;
+    background: var(--cb);
+    border-left: 3px solid var(--cc);
+    border-radius: 0 var(--r-sm) var(--r-sm) 0;
+  }
+
+  .note-prose :global(.callout--tip),
+  .note-prose :global(.callout--question) {
+    --cc: #c4795a;
+    --cb: rgba(230, 201, 184, 0.28);
+  }
+
+  .note-prose :global(.callout--success) {
+    --cc: #5f8f74;
+    --cb: rgba(158, 196, 172, 0.2);
+  }
+
+  .note-prose :global(.callout--example) {
+    --cc: #8a78a8;
+    --cb: rgba(186, 174, 214, 0.18);
+  }
+
+  .note-prose :global(.callout--warning),
+  .note-prose :global(.callout--danger) {
+    --cc: #b7684d;
+    --cb: rgba(214, 150, 120, 0.16);
+  }
+
+  .note-prose :global(.callout__title) {
+    margin: 0;
+    font-weight: 600;
+    font-size: 0.95rem;
+    color: var(--c-ink);
+  }
+
+  .note-prose :global(.callout__body > :first-child) {
+    margin-top: 0.5rem;
+  }
+
+  .note-prose :global(.callout__body > :last-child) {
+    margin-bottom: 0;
+  }
+
+  .note-prose :global(details.callout > summary) {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .note-prose :global(details.callout > summary::-webkit-details-marker) {
+    display: none;
+  }
+
+  .note-prose :global(details.callout > summary::after) {
+    content: '';
+    width: 0.45rem;
+    height: 0.45rem;
+    margin-left: auto;
+    border-right: 1.5px solid var(--cc);
+    border-bottom: 1.5px solid var(--cc);
+    transform: rotate(-45deg);
+    transition: transform 0.25s var(--ease);
+  }
+
+  .note-prose :global(details.callout[open] > summary::after) {
+    transform: rotate(45deg);
+  }
+
+  /* ---------- 上一讲 / 下一讲 ---------- */
+
+  .pager {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-top: 4rem;
+    padding-top: 1.75rem;
+    border-top: 1px solid rgba(30, 46, 51, 0.1);
+  }
+
+  .pager__link {
+    display: grid;
+    gap: 0.25rem;
+    padding: 0.9rem 1rem;
+    text-decoration: none;
+    color: inherit;
+    border: 1px solid rgba(30, 46, 51, 0.08);
+    border-radius: var(--r-sm);
+    transition:
+      border-color 0.3s var(--ease),
+      background 0.3s var(--ease);
+  }
+
+  .pager__link:hover {
+    background: rgba(255, 255, 255, 0.6);
+    border-color: rgba(196, 121, 90, 0.35);
+  }
+
+  .pager__link--next {
+    text-align: right;
+  }
+
+  .pager__dir {
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    color: var(--c-ink-faint);
+  }
+
+  .pager__title {
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+
+  @media (max-width: 640px) {
+    .pager {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
