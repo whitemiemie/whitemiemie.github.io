@@ -1,4 +1,10 @@
 ---
+/**
+ * 打个招呼：像给朋友写信，不像商务联系表单。
+ * - 直接在框里写；不知道写什么，可以点一个开头（推荐一首歌、分享一个地方……）
+ * - 点「寄出」会打开访客自己的邮箱，内容已经填好；网站不经过任何服务器、不保存留言
+ * - 不想写的人，旁边可以直接复制邮箱
+ */
 import Section from './Section.astro';
 import { site, publicChannels } from '../data/site';
 import type { Lang } from '../i18n/ui';
@@ -10,247 +16,117 @@ interface Props {
 const { lang } = Astro.props;
 const t = useTranslations(lang);
 
-// 文案来自 内容.md 7.1
-const title = t('contact.title');
-const body = t('contact.body');
-// 内容.md 7.2：希望收到的联系类型
-const welcome = t('contact.welcome');
+const topics = t('postcard.topics');
 const copyStatus = t('contact.copyStatus')(site.email);
+const others = publicChannels.filter((c) => c.label !== 'Email');
 ---
 
-<Section id="contact" index="05" title={title}>
-  <div class="contact">
-    <div class="contact__main">
-      <p class="body">{body}</p>
+<Section id="contact" index="05" title={t('contact.title')} lead={t('contact.body')} layout="split">
+  <form
+    class="letter"
+    data-postcard
+    data-email={site.email}
+    data-subject={t('postcard.subject')}
+    action={`mailto:${site.email}`}
+    method="post"
+    enctype="text/plain"
+    data-reveal
+  >
+    <label class="letter__label" for="postcard-message">{t('postcard.label')}</label>
+    <textarea id="postcard-message" name="message" rows="5" placeholder={t('postcard.placeholder')} data-message
+    ></textarea>
 
-      <div class="actions">
-        <a class="btn" href={`mailto:${site.email}`}>
-          {t('contact.button')}
-          <svg width="16" height="10" viewBox="0 0 16 10" fill="none" aria-hidden="true">
-            <path
-              d="M1 5h13m0 0-4-4m4 4-4 4"
-              stroke="currentColor"
-              stroke-width="1.4"
-              stroke-linecap="round"
-              stroke-linejoin="round"></path>
-          </svg>
-        </a>
+    <div class="starters">
+      <p class="starters__label">{t('postcard.topicsLabel')}</p>
+      <ul>
+        {
+          topics.map((topic) => (
+            <li>
+              <button type="button" class="starter" data-starter={topic.starter}>
+                {topic.label}
+              </button>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
 
-        <!-- 有些人不用系统邮件客户端，给一个复制入口 -->
+    <div class="letter__foot">
+      <button class="send" type="submit">
+        {t('postcard.send')}
+        <svg width="18" height="12" viewBox="0 0 18 12" fill="none" aria-hidden="true">
+          <path d="M1 6h15m0 0-5-5m5 5-5 5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"></path>
+        </svg>
+      </button>
+
+      <div class="elsewhere">
         <button
           class="copy"
           type="button"
           data-email={site.email}
-          data-hint={t('contact.copyHint')}
+          data-hint={t('postcard.or')}
           data-done-text={t('contact.copyDone')}
           data-copied-status={copyStatus}
           data-fail-status={t('contact.copyFail')}
         >
+          <span class="copy__hint">{t('postcard.or')}</span>
           <span class="copy__text">{site.email}</span>
-          <span class="copy__hint" aria-hidden="true">{t('contact.copyHint')}</span>
         </button>
-        <span class="sr-only" role="status" aria-live="polite" id="copy-status"></span>
-      </div>
-
-      <ul class="welcome" aria-label={t('contact.welcomeAria')}>
-        {welcome.map((w) => <li>{w}</li>)}
-      </ul>
-    </div>
-
-    <aside class="contact__side">
-      <dl class="channels">
         {
-          publicChannels.map((c) => (
-            <div class="channel">
-              <dt>{c.label}</dt>
-              <dd>
-                <a href={c.href} rel={c.href.startsWith('http') ? 'noopener' : undefined}>
-                  {c.value}
-                </a>
-              </dd>
-            </div>
+          others.map((c) => (
+            <a class="elsewhere__link" href={c.href} rel="noopener">
+              {c.label}
+            </a>
           ))
         }
-        <div class="channel">
-          <dt>{t('contact.resident')}</dt>
-          <dd>
-            {site.location}
-            <span class="muted"> / {site.locationNote}</span>
-          </dd>
-        </div>
-      </dl>
-    </aside>
-  </div>
+      </div>
+    </div>
+
+    <p class="sent" role="status" aria-live="polite" data-sent-text={t('postcard.sent')}></p>
+    <span class="sr-only" role="status" aria-live="polite" id="copy-status"></span>
+  </form>
 </Section>
 
-<style>
-  .contact {
-    display: grid;
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
-    gap: clamp(2.5rem, 6vw, 5rem);
-    align-items: start;
-  }
-
-  .body {
-    max-width: var(--measure);
-    font-size: var(--t-lead);
-    line-height: 1.9;
-    color: var(--c-ink-soft);
-  }
-
-  /* ---------- 行动 ---------- */
-
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 1rem 1.5rem;
-    margin-top: 2rem;
-  }
-
-  .btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.6rem;
-    padding: 0.7rem 1.4rem;
-    border-radius: 999px;
-    background: var(--c-ink);
-    color: var(--c-cream);
-    text-decoration: none;
-    font-size: 0.9375rem;
-    transition:
-      background 0.3s var(--ease),
-      transform 0.3s var(--ease);
-  }
-
-  .btn svg {
-    transition: transform 0.35s var(--ease);
-  }
-
-  .btn:hover {
-    background: #2b3f45;
-    transform: translateY(-2px);
-  }
-
-  .btn:hover svg {
-    transform: translateX(4px);
-  }
-
-  .copy {
-    display: inline-flex;
-    align-items: baseline;
-    gap: 0.6rem;
-    padding: 0.4rem 0;
-    border: 0;
-    background: none;
-    font: inherit;
-    font-size: 0.9375rem;
-    color: var(--c-ink-soft);
-    cursor: pointer;
-  }
-
-  .copy__text {
-    border-bottom: 1px dashed rgba(30, 46, 51, 0.25);
-  }
-
-  .copy__hint {
-    font-size: 0.75rem;
-    letter-spacing: 0.06em;
-    color: var(--c-ink-faint);
-    transition: color 0.25s var(--ease);
-  }
-
-  .copy:hover .copy__text {
-    border-bottom-color: var(--c-warm);
-    color: var(--c-ink);
-  }
-
-  .copy:hover .copy__hint {
-    color: var(--c-warm);
-  }
-
-  .copy[data-done='1'] .copy__hint {
-    color: var(--c-warm);
-  }
-
-  /* ---------- 欢迎的联系类型 ---------- */
-
-  .welcome {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    list-style: none;
-    margin: 2.25rem 0 0;
-    padding: 0;
-  }
-
-  .welcome li {
-    padding: 0.3rem 0.8rem;
-    font-size: 0.8125rem;
-    color: var(--c-ink-soft);
-    border: 1px solid rgba(30, 46, 51, 0.1);
-    border-radius: 999px;
-  }
-
-  /* ---------- 公开渠道 ---------- */
-
-  .channels {
-    margin: 0;
-    display: grid;
-    gap: 0;
-  }
-
-  .channel {
-    display: grid;
-    grid-template-columns: 5.5rem minmax(0, 1fr);
-    gap: 1rem;
-    padding: 0.85rem 0;
-    border-top: 1px solid rgba(30, 46, 51, 0.08);
-  }
-
-  .channel:last-child {
-    border-bottom: 1px solid rgba(30, 46, 51, 0.08);
-  }
-
-  .channels dt {
-    font-size: 0.75rem;
-    letter-spacing: 0.1em;
-    color: var(--c-ink-faint);
-    padding-top: 0.15rem;
-  }
-
-  .channels dd {
-    margin: 0;
-    font-size: 0.9375rem;
-    overflow-wrap: anywhere;
-  }
-
-  .channels a {
-    text-decoration: none;
-    border-bottom: 1px solid transparent;
-    transition: border-color 0.25s var(--ease);
-  }
-
-  .channels a:hover {
-    border-bottom-color: var(--c-warm);
-  }
-
-  .muted {
-    color: var(--c-ink-faint);
-  }
-
-  @media (max-width: 860px) {
-    .contact {
-      grid-template-columns: 1fr;
-      gap: 2.5rem;
-    }
-  }
-</style>
-
 <script>
+  // ---------- 写信 ----------
+  const card = document.querySelector<HTMLFormElement>('[data-postcard]');
+  if (card) {
+    const message = card.querySelector<HTMLTextAreaElement>('[data-message]')!;
+    const sent = card.querySelector<HTMLElement>('.sent')!;
+    const buttons = [...card.querySelectorAll<HTMLButtonElement>('[data-starter]')];
+    const starters = buttons.map((b) => b.dataset.starter!);
+
+    // 点一个开头：换掉之前选的开头，已经写的内容保留
+    buttons.forEach((b) =>
+      b.addEventListener('click', () => {
+        const prev = starters.find((s) => message.value.startsWith(s));
+        const rest = prev ? message.value.slice(prev.length) : message.value;
+        message.value = b.dataset.starter! + rest.replace(/^\s+/, '');
+        buttons.forEach((x) => x.removeAttribute('aria-pressed'));
+        b.setAttribute('aria-pressed', 'true');
+        message.focus();
+        message.setSelectionRange(message.value.length, message.value.length);
+      })
+    );
+
+    card.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const url =
+        `mailto:${card.dataset.email}` +
+        `?subject=${encodeURIComponent(card.dataset.subject ?? '')}` +
+        `&body=${encodeURIComponent(message.value)}`;
+      sent.textContent = sent.dataset.sentText ?? '';
+      const send = card.querySelector<HTMLElement>('.send')!;
+      send.removeAttribute('data-flying');
+      void send.offsetWidth;
+      send.setAttribute('data-flying', '');
+      window.location.href = url;
+    });
+  }
+
+  // ---------- 复制邮箱 ----------
   const btn = document.querySelector<HTMLButtonElement>('.copy');
   const status = document.getElementById('copy-status');
-
   btn?.addEventListener('click', async () => {
     const email = btn.dataset.email ?? '';
     const hint = btn.querySelector<HTMLElement>('.copy__hint');
@@ -267,9 +143,9 @@ const copyStatus = t('contact.copyStatus')(site.email);
       // 剪贴板不可用（非 HTTPS 或被拒绝）时，退回到让用户自己选中
       if (status) status.textContent = btn.dataset.failStatus ?? '';
       const r = document.createRange();
-      const t = btn.querySelector('.copy__text');
-      if (t) {
-        r.selectNodeContents(t);
+      const text = btn.querySelector('.copy__text');
+      if (text) {
+        r.selectNodeContents(text);
         const sel = window.getSelection();
         sel?.removeAllRanges();
         sel?.addRange(r);
@@ -277,3 +153,198 @@ const copyStatus = t('contact.copyStatus')(site.email);
     }
   });
 </script>
+
+<style>
+  .letter {
+    padding: clamp(1.4rem, 3.5vw, 2.25rem);
+    background: #fff;
+    border-radius: 18px;
+  }
+
+  .letter__label {
+    display: block;
+    font-size: var(--t-body);
+    font-weight: 600;
+  }
+
+  textarea {
+    display: block;
+    width: 100%;
+    margin-top: 0.75rem;
+    padding: 0.85rem 1rem;
+    font: inherit;
+    font-size: var(--t-body);
+    line-height: 1.7;
+    color: var(--c-ink);
+    background: #fbf9f5;
+    border: 1px solid rgba(30, 46, 51, 0.12);
+    border-radius: 12px;
+    resize: vertical;
+    transition: border-color 0.2s var(--ease);
+  }
+
+  textarea:focus {
+    outline: none;
+    border-color: var(--c-warm);
+  }
+
+  textarea::placeholder {
+    color: rgba(30, 46, 51, 0.38);
+  }
+
+  .starters {
+    margin-top: 1.1rem;
+  }
+
+  .starters__label {
+    font-size: var(--t-xs);
+    color: var(--c-ink-faint);
+  }
+
+  .starters ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin: 0.5rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .starter {
+    padding: 0.35rem 0.85rem;
+    font: inherit;
+    font-size: var(--t-xs);
+    color: var(--c-ink-soft);
+    background: #fff;
+    border: 1px solid rgba(30, 46, 51, 0.14);
+    border-radius: 999px;
+    cursor: pointer;
+    transition:
+      border-color 0.2s var(--ease),
+      color 0.2s var(--ease),
+      background 0.2s var(--ease);
+  }
+
+  .starter:hover,
+  .starter[aria-pressed='true'] {
+    color: var(--c-ink);
+    border-color: var(--c-warm);
+    background: #fdf6f1;
+  }
+
+  .letter__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem 1.5rem;
+    margin-top: 1.5rem;
+  }
+
+  .send {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.65rem 1.4rem;
+    font: inherit;
+    font-size: var(--t-sm);
+    font-weight: 500;
+    color: var(--c-cream);
+    background: var(--c-ink);
+    border: 0;
+    border-radius: 999px;
+    cursor: pointer;
+    transition:
+      background 0.3s var(--ease),
+      transform 0.3s var(--ease);
+  }
+
+  .send:hover {
+    background: #2b3f45;
+    transform: translateY(-2px);
+  }
+
+  .send svg {
+    transition: transform 0.35s var(--ease);
+  }
+
+  .send:hover svg {
+    transform: translateX(4px);
+  }
+
+  /* 寄出时箭头像纸飞机一样飞出去，再从左边回来 */
+  .send[data-flying] svg {
+    animation: fly 0.9s var(--ease);
+  }
+
+  @keyframes fly {
+    45% {
+      transform: translate(40px, -14px) rotate(-18deg);
+      opacity: 0;
+    }
+    46% {
+      transform: translate(-24px, 0);
+      opacity: 0;
+    }
+    100% {
+      transform: none;
+      opacity: 1;
+    }
+  }
+
+  .send {
+    overflow: hidden;
+  }
+
+  .elsewhere {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1.25rem;
+    font-size: var(--t-xs);
+    color: var(--c-ink-soft);
+  }
+
+  .copy {
+    display: inline-flex;
+    gap: 0.4rem;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    cursor: pointer;
+  }
+
+  .copy__hint {
+    color: var(--c-ink-faint);
+  }
+
+  .copy__text {
+    color: var(--c-ink);
+    border-bottom: 1px dashed rgba(30, 46, 51, 0.35);
+  }
+
+  .copy[data-done] .copy__hint {
+    color: #3f7a5a;
+  }
+
+  .elsewhere__link {
+    color: var(--c-ink);
+    text-decoration: none;
+    border-bottom: 1px solid rgba(30, 46, 51, 0.2);
+  }
+
+  .elsewhere__link:hover {
+    border-color: var(--c-warm);
+  }
+
+  .sent {
+    margin-top: 0.85rem;
+    font-size: var(--t-xs);
+    color: var(--c-ink-soft);
+  }
+
+  .sent:empty {
+    display: none;
+  }
+</style>

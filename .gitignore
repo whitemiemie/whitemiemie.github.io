@@ -46,3 +46,6 @@ next-env.d.ts
 /.wrangler/
 /outputs/
 /work/
+
+# 生活切片的原始大图：只留在本机，不上传（网站用的是压缩、转正、去掉 GPS 后的副本）
+/asserts/life slices/_原图/

@@ -1,99 +1,126 @@
 ---
-/** 全站分区外壳：统一节奏、标题层级和最大宽度 */
+/**
+ * 全站分区外壳：每个分区是浮在渐变背景上的一整块纯色圆角色块。
+ * 分界靠色块本身，不用横线；色块之间露出背景渐变。
+ * 标题统一：小编号 + 无衬线大标题 + 一两行引言。
+ */
 interface Props {
   id: string;
   index: string;
   title: string;
   lead?: string;
-  /** 顶部分界线；首屏之后的每个分区默认都有，需要连成一块时可关掉 */
-  divider?: boolean;
+  /** 'split'：桌面上标题在左、内容在右（内容不多的分区用，避免右边空一大片） */
+  layout?: 'stack' | 'split';
 }
-const { id, index, title, lead, divider = true } = Astro.props;
+const { id, index, title, lead, layout = 'stack' } = Astro.props;
 ---
 
-<section class="section" id={id} data-divider={divider ? '' : undefined}>
-  <div class="section__head">
-    <p class="section__index">{index}</p>
+<section class:list={['section', `section--${layout}`]} id={id} data-reveal="block" data-spotlight>
+  <header class="section__head">
+    <p class="section__index" aria-hidden="true">No.{index}</p>
     <h2 class="section__title">{title}</h2>
     {lead && <p class="section__lead">{lead}</p>}
+  </header>
+  <div class="section__body">
+    <slot />
   </div>
-  <slot />
 </section>
 
 <style>
+  /* 色块之间留出一大段渐变，像几张纸在桌上分开放，而不是一张接一张贴着 */
   .section {
     position: relative;
-    max-width: 82rem;
-    margin-inline: auto;
-    padding-inline: var(--gutter);
-    padding-block: var(--stack);
-    scroll-margin-top: 2rem;
+    isolation: isolate;
+    width: min(100% - 2 * var(--gutter), 76rem);
+    margin: 0 auto clamp(3rem, 8vw, 7rem);
+    padding: clamp(2.5rem, 6.5vw, 6rem) clamp(1.5rem, 6vw, 5.5rem);
+    background: var(--block);
+    border-radius: clamp(22px, 3vw, 40px);
   }
 
-  /* 两端渐隐的细线：给分区一个明确的起点，又不会像表格框线那样把页面切断 */
-  .section[data-divider]::before {
+  /* 跟着鼠标走的一团柔光（只在有鼠标的设备上，由 Interactions.astro 写入 --mx / --my） */
+  .section::before {
     content: '';
     position: absolute;
-    top: 0;
-    left: var(--gutter);
-    right: var(--gutter);
-    height: 1px;
-    background: linear-gradient(
-      90deg,
-      rgba(30, 46, 51, 0) 0%,
-      rgba(30, 46, 51, 0.16) 14%,
-      rgba(30, 46, 51, 0.16) 86%,
-      rgba(30, 46, 51, 0) 100%
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: radial-gradient(
+      36rem circle at var(--mx, 50%) var(--my, 50%),
+      rgba(255, 255, 255, 0.7),
+      rgba(255, 255, 255, 0) 60%
     );
+    opacity: 0;
+    transition: opacity 0.5s var(--ease);
+    pointer-events: none;
   }
 
-  /* 线上压一枚小圆点，落在序号那一列，读起来像刻度而不是边框 */
-  .section[data-divider]::after {
-    content: '';
-    position: absolute;
-    top: -2.5px;
-    left: var(--gutter);
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--c-warm);
-    opacity: 0.5;
+  .section:hover::before {
+    opacity: 1;
+  }
+
+  /* 五个分区各一种很淡的底色，都取自背景渐变的色系 */
+  .section#projects {
+    --block: #fbf6ef;
+  }
+  .section#notes {
+    --block: #eaf1ee;
+  }
+  .section#life {
+    --block: #f6eee7;
+  }
+  .section#about {
+    --block: #fdfbf8;
+  }
+  .section#contact {
+    --block: #e5eef1;
   }
 
   .section__head {
-    display: grid;
-    grid-template-columns: 4rem minmax(0, 1fr);
-    align-items: baseline;
-    column-gap: 1rem;
-    margin-bottom: clamp(2.5rem, 5vw, 4rem);
+    max-width: 40rem;
+    margin-bottom: clamp(2.25rem, 5vw, 3.75rem);
   }
 
   .section__index {
-    font-size: 0.8125rem;
-    letter-spacing: 0.14em;
+    margin-bottom: 0.5rem;
+    font-size: var(--t-xs);
+    font-weight: 500;
+    letter-spacing: 0.16em;
     color: var(--c-ink-faint);
-    font-variant-numeric: tabular-nums;
   }
 
   .section__title {
-    font-size: clamp(1.5rem, 1.1rem + 1.6vw, 2.25rem);
+    font-size: var(--t-h2);
+    font-weight: 600;
     letter-spacing: 0.01em;
+    line-height: 1.25;
   }
 
   .section__lead {
-    grid-column: 2;
     margin-top: 0.75rem;
-    max-width: var(--measure);
+    max-width: 34em;
+    font-size: var(--t-body);
     color: var(--c-ink-soft);
   }
 
-  @media (max-width: 640px) {
-    .section__head {
-      grid-template-columns: 1fr;
-      row-gap: 0.35rem;
+  @media (min-width: 900px) {
+    .section--split {
+      display: grid;
+      grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+      gap: clamp(2rem, 5vw, 4.5rem);
+      align-items: start;
     }
-    .section__lead {
-      grid-column: 1;
+
+    .section--split .section__head {
+      margin-bottom: 0;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .section {
+      width: calc(100% - 1.25rem);
+      margin-bottom: 2.75rem;
+      padding: 2.5rem 1.25rem;
     }
   }
 </style>

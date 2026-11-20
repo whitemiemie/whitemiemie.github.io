@@ -19,7 +19,7 @@ const slices = t('life.slices');
 const ci = lifeCategories.indexOf(category);
 const slice = slices[ci];
 
-const raw = await getAlbums(category);
+const raw = await getAlbums(category, lang);
 const albums = await Promise.all(
   raw.map(async (a: Album, i) => ({
     ...a,
@@ -103,7 +103,7 @@ const tilts = ['-1.6deg', '1.2deg', '-0.6deg', '1.8deg', '-1.1deg', '0.7deg'];
     {
       category === 'travel' &&
         albums.map((a, i) => (
-          <article class="spread" data-reveal>
+          <article class:list={['spread', { 'spread--strip': !a.Content }]} data-reveal>
             <div class="spread__text">
               <p class="spread__page">{t('lifePage.page')(i + 1)}</p>
               {(a.date || a.place) && (
@@ -131,8 +131,8 @@ const tilts = ['-1.6deg', '1.2deg', '-0.6deg', '1.8deg', '-1.1deg', '0.7deg'];
                     <Image
                       src={p.src}
                       alt={`${a.title ?? slice.pageTitle} ${j + 1}`}
-                      widths={j === 0 ? [480, 960, 1400] : [360, 720]}
-                      sizes={j === 0 ? '(max-width: 860px) 92vw, 44vw' : '(max-width: 860px) 45vw, 20vw'}
+                      widths={j === 0 && a.Content ? [480, 960, 1400] : [360, 720]}
+                      sizes={j === 0 && a.Content ? '(max-width: 860px) 92vw, 44vw' : '(max-width: 860px) 45vw, 20vw'}
                       loading="lazy"
                     />
                   </a>
@@ -366,8 +366,8 @@ const tilts = ['-1.6deg', '1.2deg', '-0.6deg', '1.8deg', '-1.1deg', '0.7deg'];
   }
 
   .head__mark {
-    font-family: var(--f-serif);
     font-size: clamp(5rem, 4rem + 6vw, 9.5rem);
+    font-weight: 300;
     line-height: 0.85;
     color: rgba(30, 46, 51, 0.85);
   }
@@ -393,8 +393,8 @@ const tilts = ['-1.6deg', '1.2deg', '-0.6deg', '1.8deg', '-1.1deg', '0.7deg'];
 
   .head__count {
     margin-top: 0.75rem;
-    font-family: var(--f-hand);
-    font-size: 1.25rem;
+    font-size: var(--t-sm);
+    font-weight: 500;
     color: var(--c-warm);
   }
 
@@ -419,8 +419,8 @@ const tilts = ['-1.6deg', '1.2deg', '-0.6deg', '1.8deg', '-1.1deg', '0.7deg'];
     place-items: center;
     width: 6rem;
     height: 6rem;
-    font-family: var(--f-serif);
-    font-size: 3rem;
+    font-size: 2.6rem;
+    font-weight: 300;
     color: var(--c-warm);
     border: 1px dashed rgba(196, 121, 90, 0.5);
     border-radius: 50%;
@@ -470,8 +470,9 @@ const tilts = ['-1.6deg', '1.2deg', '-0.6deg', '1.8deg', '-1.1deg', '0.7deg'];
   }
 
   .spread__page {
-    font-family: var(--f-hand);
-    font-size: 1.35rem;
+    font-size: var(--t-xs);
+    font-weight: 600;
+    letter-spacing: 0.08em;
     color: var(--c-warm);
   }
 
@@ -485,8 +486,8 @@ const tilts = ['-1.6deg', '1.2deg', '-0.6deg', '1.8deg', '-1.1deg', '0.7deg'];
 
   .spread__title {
     margin: 0.5rem 0 1.25rem;
-    font-family: var(--f-serif);
     font-size: clamp(1.6rem, 1.2rem + 1.6vw, 2.4rem);
+    font-weight: 600;
   }
 
   .spread__photos {
@@ -543,6 +544,52 @@ const tilts = ['-1.6deg', '1.2deg', '-0.6deg', '1.8deg', '-1.1deg', '0.7deg'];
     max-width: 40rem;
   }
 
+  /* ---------- 只有照片、没写文字的旅程：标题一行 + 一排照片，不占整页 ---------- */
+  .spread--strip {
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+  }
+
+  .spread--strip .spread__text,
+  .spread--strip:nth-of-type(even) .spread__text {
+    position: static;
+    order: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.35rem 1rem;
+  }
+
+  .spread--strip .spread__title {
+    order: -1;
+    margin: 0;
+  }
+
+  .spread--strip .spread__photos {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(11rem, 1fr);
+    gap: clamp(0.9rem, 2vw, 1.4rem);
+    overflow-x: auto;
+    padding: 0.9rem 0.25rem 1.4rem;
+    scroll-snap-type: x proximity;
+    scrollbar-width: thin;
+  }
+
+  .spread--strip .polaroid,
+  .spread--strip .polaroid--hero {
+    grid-column: auto;
+    padding-bottom: 1.6rem;
+    scroll-snap-align: start;
+  }
+
+  .spread--strip .polaroid :global(img),
+  .spread--strip .polaroid--hero :global(img) {
+    aspect-ratio: 4 / 5;
+    max-height: none;
+    object-fit: cover;
+  }
+
   /* 一条半透明的和纸胶带 */
   .tape {
     position: absolute;
@@ -574,8 +621,8 @@ const tilts = ['-1.6deg', '1.2deg', '-0.6deg', '1.8deg', '-1.1deg', '0.7deg'];
   }
 
   .series__head h2 {
-    font-family: var(--f-serif);
-    font-size: clamp(1.35rem, 1.1rem + 1vw, 1.85rem);
+    font-size: var(--t-h3);
+    font-weight: 600;
   }
 
   .series__head p {
@@ -746,8 +793,8 @@ const tilts = ['-1.6deg', '1.2deg', '-0.6deg', '1.8deg', '-1.1deg', '0.7deg'];
   }
 
   .others__mark {
-    font-family: var(--f-serif);
     font-size: 2.25rem;
+    font-weight: 300;
     line-height: 1;
   }
 

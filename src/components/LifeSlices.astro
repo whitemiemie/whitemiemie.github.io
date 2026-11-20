@@ -1,4 +1,10 @@
 ---
+/**
+ * 生活切片：桌上三叠冲印出来的照片。
+ * - 鼠标移上去（手机上默认）照片像扑克牌一样散开，点进去是旅行手账 / 摄影墙 / 手作展
+ * - 每叠固定三张：先用真实照片，不够的用「纸片 + 一个字」补齐，不拿素材图冒充真实经历
+ * 照片直接读 asserts/life slices/，规则见那里的 README.md
+ */
 import { Image } from 'astro:assets';
 import Section from './Section.astro';
 import { lifeCategories, type Lang } from '../i18n/ui';
@@ -11,662 +17,264 @@ interface Props {
 const { lang } = Astro.props;
 const t = useTranslations(lang);
 
-// 内容来自 内容.md 第 5 节。每张卡片点进去是独立页面：旅行手账 / 摄影 / 手作。
-// 还没有照片时，用编辑式图形承接主题，不用素材图冒充 Komiu 的真实经历；
-// 往 asserts/life/<分类>/ 里放了照片之后，卡片会自动换成真实照片。
-// scene 决定视觉装饰，与语言无关，单独维护在这里
-const scenes = ['travel', 'photo', 'craft'] as const;
 const summaries = await Promise.all(lifeCategories.map((c) => getLifeSummary(c)));
-const slices = t('life.slices').map((s, i) => ({
-  ...s,
-  number: String(i + 1).padStart(2, '0'),
-  scene: scenes[i],
-  href: localizedHref(lang, `/life/${lifeCategories[i]}/`),
-  summary: summaries[i],
-}));
+const slices = t('life.slices').map((s, i) => {
+  const summary = summaries[i];
+  // 三张：真实照片优先，不够的补纸片（第一张补的纸片上写分类的那个字）
+  const prints = [0, 1, 2].map((j) =>
+    summary.preview[j]
+      ? { kind: 'photo' as const, photo: summary.preview[j] }
+      : { kind: j === summary.preview.length ? ('mark' as const) : ('blank' as const) }
+  );
+  return {
+    ...s,
+    category: lifeCategories[i],
+    number: String(i + 1).padStart(2, '0'),
+    href: localizedHref(lang, `/life/${lifeCategories[i]}/`),
+    photos: summary.photos,
+    prints,
+  };
+});
 ---
 
 <Section id="life" index="03" title={t('life.title')} lead={t('life.lead')}>
-  <ol class="slices" aria-label={t('life.ariaLabel')}>
+  <ol class="stacks" aria-label={t('life.ariaLabel')}>
     {
       slices.map((slice, i) => (
-        <li class={`slice slice--${slice.scene}`} data-reveal style={`--d:${i * 90}ms`}>
-          <a class="slice__link" href={slice.href}>
-            {slice.summary.preview.length > 0 ? (
-              <div class="slice__visual slice__visual--photos" aria-hidden="true">
-                {slice.summary.preview.map((p, j) => (
-                  <Image
-                    class={`preview preview--${j}`}
-                    src={p.src}
-                    alt=""
-                    widths={[400, 800]}
-                    sizes="(max-width: 640px) 82vw, (max-width: 900px) 46vw, 30vw"
-                    loading="lazy"
-                  />
-                ))}
-                <span class="slice__mark">{slice.mark}</span>
-                {slice.summary.photos > 0 && (
-                  <span class="photo-count">{t('life.photoCount')(slice.summary.photos)}</span>
-                )}
-              </div>
-            ) : (
-              <div class="slice__visual" aria-hidden="true">
-                <span class="slice__mark">{slice.mark}</span>
+        <li data-reveal style={`--d:${i * 90}ms`}>
+          <a class={`stack stack--${slice.category}`} href={slice.href}>
+            <div class="prints" aria-hidden="true" data-tilt="8">
+              {slice.prints.map((p, j) => (
+                <figure class={`print print--${j} print--${p.kind}`}>
+                  {p.kind === 'photo' ? (
+                    <Image
+                      src={p.photo.src}
+                      alt=""
+                      widths={[360, 640]}
+                      sizes="(max-width: 700px) 70vw, 24vw"
+                      loading="lazy"
+                    />
+                  ) : (
+                    <span class="print__fill">{p.kind === 'mark' && <span class="print__mark">{slice.mark}</span>}</span>
+                  )}
+                </figure>
+              ))}
+            </div>
 
-                {slice.scene === 'travel' && (
-                  <>
-                    <span class="route route--one" />
-                    <span class="route route--two" />
-                    <span class="ticket">03 : 17</span>
-                  </>
-                )}
-
-                {slice.scene === 'photo' && (
-                  <>
-                    <span class="light" />
-                    <span class="focus focus--tl" />
-                    <span class="focus focus--br" />
-                    <span class="exposure">1/125&nbsp;&nbsp; f/2.8</span>
-                  </>
-                )}
-
-                {slice.scene === 'craft' && (
-                  <>
-                    <span class="paper paper--back" />
-                    <span class="paper paper--front" />
-                    <span class="thread" />
-                  </>
-                )}
-              </div>
-            )}
-
-            <article class="slice__body">
-              <header class="slice__top">
-                <span class="slice__number">{slice.number}</span>
-                <p class="slice__english">{slice.english}</p>
-              </header>
-              <h3>{slice.title}</h3>
-              <p class="slice__line">{slice.line}</p>
-              <ul class="slice__details" aria-label={slice.title}>
-                {slice.details.map((detail) => <li>{detail}</li>)}
-              </ul>
-              <span class="slice__cta">
+            <div class="caption">
+              <p class="caption__top">
+                <span class="caption__no">{slice.number}</span>
+                <span class="caption__en">{slice.english}</span>
+                {slice.photos > 0 && <span class="caption__count">{t('life.photoCount')(slice.photos)}</span>}
+              </p>
+              <h3 class="caption__title">{slice.title}</h3>
+              <p class="caption__line">{slice.line}</p>
+              <span class="caption__cta">
                 {slice.cta}
                 <svg width="16" height="10" viewBox="0 0 16 10" fill="none" aria-hidden="true">
                   <path d="M1 5h13m0 0-4-4m4 4-4 4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
                 </svg>
               </span>
-            </article>
+            </div>
           </a>
         </li>
       ))
     }
   </ol>
-
-  <footer class="life-note" data-reveal style="--d:120ms">
-    <p class="life-note__quote">
-      <span>“</span>{t('life.quote')}<span>”</span>
-    </p>
-    <div class="life-note__status">
-      <span class="status-dot" aria-hidden="true"></span>
-      <div>
-        <p>{t('life.statusTitle')}</p>
-        <p>{t('life.statusBody')}</p>
-      </div>
-    </div>
-  </footer>
 </Section>
 
 <style>
-  .slices {
+  .stacks {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: clamp(0.9rem, 2vw, 1.5rem);
-    list-style: none;
+    gap: clamp(1.5rem, 4vw, 3.5rem);
     margin: 0;
     padding: 0;
+    list-style: none;
   }
 
-  .slice {
-    min-width: 0;
-    overflow: hidden;
-    background: rgba(255, 255, 255, 0.4);
-    border: 1px solid rgba(30, 46, 51, 0.1);
-    border-radius: var(--r-md);
-    transition:
-      transform 0.45s var(--ease),
-      border-color 0.35s var(--ease),
-      background 0.35s var(--ease),
-      box-shadow 0.45s var(--ease);
-  }
-
-  .slice:hover {
-    transform: translateY(-5px);
-    border-color: rgba(30, 46, 51, 0.18);
-    background: rgba(255, 255, 255, 0.58);
-    box-shadow: 0 22px 42px -34px rgba(30, 46, 51, 0.5);
-  }
-
-  .slice__link {
+  .stack {
     display: flex;
     flex-direction: column;
-    height: 100%;
+    gap: 2.25rem;
     color: inherit;
     text-decoration: none;
   }
 
-  .slice__link:focus-visible {
-    outline-offset: -3px;
-    border-radius: var(--r-md);
+  /* ---------- 一叠照片 ---------- */
+
+  .prints {
+    position: relative;
+    aspect-ratio: 1 / 1;
+    display: grid;
+    place-items: center;
   }
 
-  /* ---------- 有照片时：真实照片做封面 ---------- */
-
-  .slice__visual--photos {
-    background: var(--c-mist);
-  }
-
-  .slice__visual--photos :global(.preview) {
+  .print {
     position: absolute;
-    inset: 0;
+    width: 66%;
+    aspect-ratio: 4 / 5;
+    margin: 0;
+    padding: 0.5rem 0.5rem 1.6rem;
+    background: var(--paper);
+    border-radius: 2px;
+    box-shadow: var(--shadow-paper);
+    transition:
+      transform 0.55s var(--ease),
+      translate 0.5s var(--ease),
+      box-shadow 0.55s var(--ease);
+  }
+
+  .print :global(img),
+  .print__fill {
+    display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
-    transition: transform 0.8s var(--ease);
+    border-radius: 1px;
   }
 
-  /* 第二、三张做成叠在右下角的小相片，像随手夹进去的 */
-  .slice__visual--photos :global(.preview--1),
-  .slice__visual--photos :global(.preview--2) {
-    inset: auto;
-    z-index: 1;
-    width: 34%;
-    height: auto;
-    aspect-ratio: 4 / 5;
-    border: 4px solid #fffdf9;
-    border-radius: 3px;
-    box-shadow: 0 12px 22px -12px rgba(30, 46, 51, 0.55);
+  /* 补位的纸片：和三个分类各自的底色呼应 */
+  .print__fill {
+    display: grid;
+    place-items: center;
+    background: var(--paper-shade);
+  }
+  .stack--travel .print__fill {
+    background: #e7eeec;
+  }
+  .stack--photography .print__fill {
+    background: #dfe6ea;
+  }
+  .stack--craft .print__fill {
+    background: #f3e6dc;
   }
 
-  .slice__visual--photos :global(.preview--1) {
-    right: 7%;
-    bottom: 9%;
-    rotate: 5deg;
+  .print--blank .print__fill {
+    filter: brightness(0.97);
   }
 
-  .slice__visual--photos :global(.preview--2) {
-    right: 26%;
-    bottom: 5%;
-    rotate: -4deg;
-    z-index: 0;
-  }
-
-  .slice:hover .slice__visual--photos :global(.preview--0) {
-    transform: scale(1.04);
-  }
-
-  .slice:hover .slice__visual--photos :global(.preview--1) {
-    transform: translateY(-4px) rotate(2deg);
-  }
-
-  .slice__visual--photos::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(200deg, transparent 45%, rgba(30, 46, 51, 0.45));
-    pointer-events: none;
-  }
-
-  .slice__visual--photos .slice__mark {
-    left: 8%;
-    right: auto;
-    top: auto;
-    bottom: 6%;
-    z-index: 3;
-    font-size: clamp(3.5rem, 6vw, 5.5rem);
-    color: rgba(252, 246, 239, 0.95);
-    text-shadow: 0 4px 24px rgba(30, 46, 51, 0.35);
-  }
-
-  .photo-count {
-    position: absolute;
-    z-index: 3;
-    top: 0.9rem;
-    right: 0.9rem;
-    padding: 0.15rem 0.6rem;
-    font-size: 0.75rem;
-    color: var(--c-ink);
-    background: rgba(252, 246, 239, 0.86);
-    border-radius: 999px;
-  }
-
-  /* 视觉区不用素材图：三幅构图分别取“路途 / 取景 / 手感”的意象。 */
-  .slice__visual {
-    position: relative;
-    isolation: isolate;
-    aspect-ratio: 5 / 4;
-    overflow: hidden;
-    border-bottom: 1px solid rgba(30, 46, 51, 0.08);
-  }
-
-  .slice__mark {
-    position: absolute;
-    z-index: 2;
-    font-family: var(--f-serif);
-    font-size: clamp(4.5rem, 8vw, 7.5rem);
+  .print__mark {
+    font-size: clamp(3rem, 6vw, 4.5rem);
+    font-weight: 300;
     line-height: 1;
-    color: rgba(30, 46, 51, 0.83);
-    transition: transform 0.6s var(--ease);
+    color: rgba(30, 46, 51, 0.6);
   }
 
-  .slice:hover .slice__mark {
-    transform: translateY(-3px) rotate(-2deg);
+  /* 视差：最上面那张跟鼠标动得最多 */
+  .print--0 {
+    translate: calc(var(--px, 0) * 18px) calc(var(--py, 0) * 18px);
+  }
+  .print--1 {
+    translate: calc(var(--px, 0) * 9px) calc(var(--py, 0) * 9px);
+  }
+  .print--2 {
+    translate: calc(var(--px, 0) * 4px) calc(var(--py, 0) * 4px);
   }
 
-  /* ---------- 旅行：雾中的等高线与一张路票 ---------- */
-
-  .slice--travel .slice__visual {
-    background:
-      radial-gradient(circle at 70% 20%, rgba(252, 246, 239, 0.88), transparent 32%),
-      linear-gradient(145deg, rgba(166, 193, 201, 0.36), rgba(196, 121, 90, 0.15));
-  }
-
-  .slice--travel .slice__mark {
-    left: 10%;
-    bottom: 8%;
-  }
-
-  .route {
-    position: absolute;
-    border: 1px solid rgba(70, 89, 95, 0.3);
-    border-radius: 50%;
-    rotate: -13deg;
-  }
-
-  .route::before,
-  .route::after {
-    content: '';
-    position: absolute;
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--c-warm);
-    box-shadow: 0 0 0 5px rgba(196, 121, 90, 0.12);
-  }
-
-  .route::before {
-    top: 8%;
-    left: 18%;
-  }
-
-  .route::after {
-    right: 12%;
-    bottom: 4%;
-  }
-
-  .route--one {
-    width: 76%;
-    height: 64%;
-    top: 17%;
-    right: -19%;
-  }
-
-  .route--two {
-    width: 58%;
-    height: 46%;
-    top: 26%;
-    right: -9%;
-    opacity: 0.55;
-  }
-
-  .route--two::before,
-  .route--two::after {
-    display: none;
-  }
-
-  .ticket {
-    position: absolute;
+  /* 叠放：最上面的是第一张 */
+  .print--0 {
     z-index: 3;
-    top: 13%;
-    right: 8%;
-    padding: 0.22rem 0.55rem;
-    font-family: var(--f-hand);
-    font-size: 0.9rem;
-    letter-spacing: 0.08em;
-    color: var(--c-ink-soft);
-    background: rgba(252, 246, 239, 0.68);
-    border: 1px dashed rgba(70, 89, 95, 0.4);
-    rotate: 4deg;
+    transform: rotate(-2deg);
+  }
+  .print--1 {
+    z-index: 2;
+    transform: translate(5%, 2%) rotate(5deg);
+  }
+  .print--2 {
+    z-index: 1;
+    transform: translate(-5%, 3%) rotate(-7deg);
   }
 
-  /* ---------- 摄影：一束稍纵即逝的光 ---------- */
-
-  .slice--photo .slice__visual {
-    background:
-      linear-gradient(23deg, transparent 0 47%, rgba(252, 246, 239, 0.14) 47.2% 55%, transparent 55.2%),
-      linear-gradient(145deg, #57737b, #9eb9bc 72%, #c7d7d5);
+  /* 散开：像把一叠照片在桌上推开 */
+  .stack:hover .print--0,
+  .stack:focus-visible .print--0 {
+    transform: translateY(-4%) rotate(-1deg);
+    box-shadow: var(--shadow-lift);
+  }
+  .stack:hover .print--1,
+  .stack:focus-visible .print--1 {
+    transform: translate(30%, 4%) rotate(9deg);
+  }
+  .stack:hover .print--2,
+  .stack:focus-visible .print--2 {
+    transform: translate(-30%, 5%) rotate(-10deg);
   }
 
-  .slice--photo .slice__mark {
-    right: 10%;
-    bottom: 8%;
-    color: rgba(252, 246, 239, 0.88);
+  /* 没有鼠标的设备（手机）：默认就散开一点，让人知道下面还有 */
+  @media (hover: none) {
+    .print--1 {
+      transform: translate(18%, 3%) rotate(7deg);
+    }
+    .print--2 {
+      transform: translate(-18%, 4%) rotate(-8deg);
+    }
   }
 
-  .light {
-    position: absolute;
-    top: 10%;
-    left: 8%;
-    width: 44%;
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background: rgba(250, 215, 177, 0.8);
-    box-shadow:
-      0 0 3rem rgba(250, 215, 177, 0.44),
-      2.8rem 3.2rem 0 -1.25rem rgba(252, 246, 239, 0.22);
-    filter: blur(1px);
-  }
+  /* ---------- 写在桌上的标签 ---------- */
 
-  .focus {
-    position: absolute;
-    width: 2.3rem;
-    height: 2.3rem;
-    opacity: 0.62;
-  }
-
-  .focus--tl {
-    top: 10%;
-    left: 8%;
-    border-top: 1px solid var(--c-cream);
-    border-left: 1px solid var(--c-cream);
-  }
-
-  .focus--br {
-    right: 8%;
-    bottom: 10%;
-    border-right: 1px solid var(--c-cream);
-    border-bottom: 1px solid var(--c-cream);
-  }
-
-  .exposure {
-    position: absolute;
-    left: 8%;
-    bottom: 8%;
-    font-size: 0.65rem;
-    letter-spacing: 0.12em;
-    color: rgba(252, 246, 239, 0.72);
-    font-variant-numeric: tabular-nums;
-  }
-
-  /* ---------- 手作：叠纸、纤维与还没收尾的线 ---------- */
-
-  .slice--craft .slice__visual {
-    background:
-      repeating-linear-gradient(0deg, rgba(70, 89, 95, 0.035) 0 1px, transparent 1px 5px),
-      linear-gradient(135deg, rgba(244, 226, 214, 0.86), rgba(230, 201, 184, 0.54));
-  }
-
-  .slice--craft .slice__mark {
-    left: 12%;
-    top: 12%;
-  }
-
-  .paper {
-    position: absolute;
-    border-radius: 46% 54% 48% 52% / 52% 47% 53% 48%;
-    box-shadow: 0 12px 24px -18px rgba(30, 46, 51, 0.45);
-  }
-
-  .paper--back {
-    width: 45%;
-    aspect-ratio: 4 / 3;
-    right: 5%;
-    top: 13%;
-    background: rgba(126, 165, 180, 0.48);
-    rotate: 13deg;
-  }
-
-  .paper--front {
-    width: 51%;
-    aspect-ratio: 1;
-    right: 11%;
-    bottom: -8%;
-    background: rgba(252, 246, 239, 0.76);
-    rotate: -8deg;
-  }
-
-  .thread {
-    position: absolute;
-    z-index: 3;
-    width: 54%;
-    height: 41%;
-    right: 7%;
-    bottom: 5%;
-    border: 2px dashed rgba(196, 121, 90, 0.74);
-    border-left-color: transparent;
-    border-radius: 50%;
-    rotate: 16deg;
-  }
-
-  /* ---------- 卡片文字 ---------- */
-
-  .slice__body {
+  .caption__top {
     display: flex;
-    flex-direction: column;
-    flex: 1;
-    padding: clamp(1.25rem, 2.5vw, 1.75rem);
-  }
-
-  .slice__cta {
-    margin-top: auto !important;
-    padding-top: 1.4rem;
-  }
-
-  .slice__top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    margin-bottom: 0.75rem;
-  }
-
-  .slice__number,
-  .slice__english {
-    font-size: 0.7rem;
+    align-items: baseline;
+    gap: 0.6rem;
+    font-size: var(--t-xs);
     letter-spacing: 0.14em;
-    color: var(--c-ink-faint);
     text-transform: uppercase;
+    color: var(--c-ink-faint);
   }
 
-  .slice__number {
-    font-variant-numeric: tabular-nums;
+  .caption__no {
+    font-weight: 600;
+    letter-spacing: 0;
+    color: var(--c-warm);
   }
 
-  .slice__body h3 {
-    font-size: clamp(1.2rem, 1rem + 0.65vw, 1.55rem);
+  .caption__count {
+    margin-left: auto;
+    letter-spacing: 0.04em;
+    text-transform: none;
   }
 
-  .slice__line {
-    min-height: 5.7em;
-    margin-top: 0.85rem;
-    font-size: 0.925rem;
-    line-height: 1.85;
+  .caption__title {
+    margin-top: 0.3rem;
+    font-size: var(--t-h3);
+    font-weight: 600;
+  }
+
+  .caption__line {
+    margin-top: 0.4rem;
+    font-size: var(--t-sm);
     color: var(--c-ink-soft);
   }
 
-  .slice__details {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.45rem 0.7rem;
-    list-style: none;
-    margin: 1.25rem 0 0;
-    padding: 0;
-    font-size: 0.72rem;
-    color: var(--c-ink-faint);
-  }
-
-  .slice__details li {
-    display: flex;
-    align-items: center;
-    gap: 0.7rem;
-  }
-
-  .slice__details li:not(:last-child)::after {
-    content: '';
-    width: 3px;
-    height: 3px;
-    border-radius: 50%;
-    background: var(--c-warm);
-    opacity: 0.65;
-  }
-
-  /* 卡片底部的入口提示，箭头在 hover 时往前走一步 */
-  .slice__cta {
+  .caption__cta {
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
-    margin-top: 1.4rem;
-    font-size: 0.875rem;
-    color: var(--c-ink-soft);
-    transition: color 0.3s var(--ease);
+    margin-top: 0.85rem;
+    font-size: var(--t-sm);
+    color: var(--c-ink);
   }
 
-  .slice__cta svg {
-    transition: transform 0.35s var(--ease);
+  .caption__cta svg {
+    transition: transform 0.3s var(--ease);
   }
 
-  .slice:hover .slice__cta,
-  .slice__link:focus-visible .slice__cta {
+  .stack:hover .caption__cta {
     color: var(--c-warm);
   }
 
-  .slice:hover .slice__cta svg,
-  .slice__link:focus-visible .slice__cta svg {
-    transform: translateX(5px);
+  .stack:hover .caption__cta svg {
+    transform: translateX(4px);
   }
 
-  /* ---------- 手写旁注与电子展状态 ---------- */
-
-  .life-note {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(17rem, 0.72fr);
-    align-items: center;
-    gap: clamp(1.5rem, 4vw, 4rem);
-    margin-top: clamp(1.75rem, 4vw, 3rem);
-    padding: clamp(1.25rem, 2.5vw, 1.75rem) clamp(1.25rem, 3vw, 2rem);
-    background: rgba(255, 255, 255, 0.3);
-    border: 1px solid rgba(30, 46, 51, 0.08);
-    border-radius: var(--r-md);
-  }
-
-  .life-note__quote {
-    font-family: var(--f-serif);
-    font-size: clamp(1rem, 0.9rem + 0.5vw, 1.3rem);
-    line-height: 1.7;
-  }
-
-  .life-note__quote span {
-    font-family: var(--f-hand);
-    font-size: 1.6em;
-    color: var(--c-warm);
-  }
-
-  .life-note__status {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 0.75rem;
-    padding-left: clamp(1rem, 2.5vw, 2rem);
-    border-left: 1px solid rgba(30, 46, 51, 0.1);
-  }
-
-  .status-dot {
-    width: 8px;
-    height: 8px;
-    margin-top: 0.48rem;
-    border: 1px dashed var(--c-warm);
-    border-radius: 50%;
-  }
-
-  .life-note__status p:first-child {
-    font-size: 0.78rem;
-    letter-spacing: 0.08em;
-    color: var(--c-ink-soft);
-  }
-
-  .life-note__status p:last-child {
-    margin-top: 0.25rem;
-    font-size: 0.78rem;
-    line-height: 1.7;
-    color: var(--c-ink-faint);
-  }
-
-  @media (max-width: 900px) {
-    .slices {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .slice:last-child {
-      grid-column: 1 / -1;
-    }
-
-    .slice:last-child .slice__link {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    }
-
-    .slice:last-child .slice__visual {
-      aspect-ratio: auto;
-      min-height: 17rem;
-      border-right: 1px solid rgba(30, 46, 51, 0.08);
-      border-bottom: 0;
-    }
-
-    .slice__line {
-      min-height: 0;
-    }
-  }
-
-  @media (max-width: 640px) {
-    .slices {
-      display: flex;
-      gap: 0.9rem;
-      margin-inline: calc(var(--gutter) * -1);
-      padding-inline: var(--gutter);
-      padding-bottom: 0.65rem;
-      overflow-x: auto;
-      scroll-snap-type: x mandatory;
-      scrollbar-width: thin;
-      scrollbar-color: rgba(70, 89, 95, 0.28) transparent;
-    }
-
-    .slice,
-    .slice:last-child {
-      flex: 0 0 min(82vw, 21rem);
-      display: block;
-      scroll-snap-align: start;
-    }
-
-    .slice:last-child .slice__link {
-      display: flex;
-    }
-
-    .slice:last-child .slice__visual,
-    .slice__visual {
-      min-height: 0;
-      aspect-ratio: 5 / 4;
-      border-right: 0;
-      border-bottom: 1px solid rgba(30, 46, 51, 0.08);
-    }
-
-    .life-note {
+  @media (max-width: 860px) {
+    .stacks {
       grid-template-columns: 1fr;
-    }
-
-    .life-note__status {
-      padding-top: 1rem;
-      padding-left: 0;
-      border-top: 1px solid rgba(30, 46, 51, 0.1);
-      border-left: 0;
+      max-width: 26rem;
+      margin-inline: auto;
+      gap: 3.5rem;
     }
   }
+
 </style>

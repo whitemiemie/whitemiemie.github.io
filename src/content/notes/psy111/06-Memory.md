@@ -3,6 +3,7 @@ course: PSY111
 lecture: 6
 title: Memory
 created: 2026-11-19
+takeaway: 记得牢不牢，关键在存进去的时候，有没有和已经知道的东西连起来。
 ---
 
 # 06 Memory（记忆）

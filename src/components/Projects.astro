@@ -1,6 +1,12 @@
 ---
+/**
+ * 项目：两张紧凑的横向卡片（左边小插图，右边文字）。
+ * 两个项目都还在早期，首页只放「是什么 + 进度 + 我的角色」，
+ * 「我学到的」和完整过程放进详情页，不在首页占大篇幅。
+ */
 import { getCollection } from 'astro:content';
 import Section from './Section.astro';
+import ProjectCover from './ProjectCover.astro';
 import type { Lang } from '../i18n/ui';
 import { useTranslations, localizedHref } from '../i18n/utils';
 
@@ -13,59 +19,35 @@ const t = useTranslations(lang);
 const projects = (await getCollection('projects', ({ id }) => id.startsWith(`${lang}/`))).sort(
   (a, b) => a.data.order - b.data.order
 );
-// 集合 id 形如 "en/chinsoon"，去掉语言前缀得到跨语言共用的 slug
+// 集合 id 形如 "en/autojot"，去掉语言前缀得到跨语言共用的 slug
 const slugOf = (id: string) => id.slice(lang.length + 1);
 ---
 
 <Section id="projects" index="01" title={t('projects.title')}>
-  <ol class="list">
+  <ol class="projects">
     {
       projects.map((p, i) => (
-        <li class="item">
-          <a class="item__link" href={localizedHref(lang, `/projects/${slugOf(p.id)}/`)}>
-            <div class="item__side">
-              <span class="item__num">{String(i + 1).padStart(2, '0')}</span>
-              <span class={`badge badge--${p.data.status}`}>{t(`status.${p.data.status}` as const)}</span>
-              <span class="item__period">{p.data.period}</span>
+        <li data-reveal style={`--d:${i * 90}ms`}>
+          <a class="project" data-tilt="4" href={localizedHref(lang, `/projects/${slugOf(p.id)}/`)}>
+            <div class="project__thumb" aria-hidden="true">
+              <ProjectCover slug={slugOf(p.id)} />
             </div>
 
-            <div class="item__main">
-              <h3 class="item__headline">{p.data.headline}</h3>
-              <p class="item__name">{p.data.name}</p>
-              <p class="item__summary">{p.data.summary}</p>
-
-              <p class="item__role">
-                <span class="label">{t('projects.roleLabel')}</span>
-                {p.data.role}
+            <div class="project__text">
+              <p class="project__meta">
+                <span class={`status status--${p.data.status}`}>{t(`status.${p.data.status}` as const)}</span>
+                <span>{p.data.period}</span>
               </p>
-
-              <blockquote class="learned">
-                <span class="label">{t('projects.learnedLabel')}</span>
-                <p>{p.data.learned}</p>
-              </blockquote>
-
-              <span class="item__more">
-                {t('projects.more')}
-                <svg width="16" height="10" viewBox="0 0 16 10" fill="none" aria-hidden="true">
-                  <path
-                    d="M1 5h13m0 0-4-4m4 4-4 4"
-                    stroke="currentColor"
-                    stroke-width="1.3"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  />
-                </svg>
-              </span>
+              <h3 class="project__headline">{p.data.headline}</h3>
+              <p class="project__summary">{p.data.summary}</p>
+              <p class="project__role">
+                {t('projects.roleLabel')} · {p.data.role}
+              </p>
             </div>
 
-            {/* 没有封面就不渲染图位，不放占位图（内容.md 14.2） */}
-            {
-              p.data.cover && (
-                <div class="item__cover">
-                  <img src={p.data.cover} alt={p.data.coverAlt ?? ''} loading="lazy" />
-                </div>
-              )
-            }
+            <svg class="project__arrow" width="18" height="12" viewBox="0 0 18 12" fill="none" aria-hidden="true">
+              <path d="M1 6h15m0 0-5-5m5 5-5 5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
           </a>
         </li>
       ))
@@ -74,240 +56,145 @@ const slugOf = (id: string) => id.slice(lang.length + 1);
 </Section>
 
 <style>
-  .list {
-    list-style: none;
+  .projects {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr));
+    gap: clamp(1rem, 2.5vw, 1.75rem);
     margin: 0;
     padding: 0;
+    list-style: none;
   }
 
-  .item + .item {
-    border-top: 1px solid rgba(30, 46, 51, 0.1);
-  }
-
-  .item__link {
-    display: grid;
-    grid-template-columns: 9rem minmax(0, 1fr);
-    column-gap: clamp(1.5rem, 4vw, 4rem);
-    align-items: start;
-    padding-block: clamp(2rem, 4vw, 3rem);
-    text-decoration: none;
-    color: inherit;
-    transition: background 0.3s var(--ease);
-  }
-
-  /* hover 时整行有一层极淡的暖底，范围略超出内容边界 */
-  .item__link:hover,
-  .item__link:focus-visible {
-    background: rgba(255, 255, 255, 0.55);
-    box-shadow: 0 0 0 clamp(0.75rem, 2vw, 1.5rem) rgba(255, 255, 255, 0.55);
-  }
-
-  /* ---------- 左栏：序号 / 状态 / 时间 ---------- */
-
-  .item__side {
+  .projects > li {
     display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.65rem;
-    padding-top: 0.35rem;
   }
 
-  .item__num {
-    font-size: 0.8125rem;
-    letter-spacing: 0.14em;
+  .project {
+    position: relative;
+    display: grid;
+    grid-template-columns: 10rem minmax(0, 1fr);
+    align-items: center;
+    gap: 1.5rem;
+    width: 100%;
+    padding: 1.25rem 3rem 1.25rem 1.25rem;
+    color: inherit;
+    text-decoration: none;
+    background: #fff;
+    border-radius: 18px;
+    transition:
+      translate 0.4s var(--ease),
+      box-shadow 0.4s var(--ease);
+  }
+
+  .project:hover,
+  .project:focus-visible {
+    translate: 0 -4px;
+    box-shadow: 0 22px 40px -26px rgba(30, 46, 51, 0.4);
+  }
+
+  .project__thumb {
+    aspect-ratio: 4 / 3;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  /* 插图在卡片里跟着鼠标轻轻错开，像有一点景深 */
+  .project__thumb :global(svg) {
+    scale: 1.08;
+    translate: calc(var(--px, 0) * 10px) calc(var(--py, 0) * 10px);
+    transition: translate 0.5s var(--ease);
+  }
+
+  .project__meta {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: var(--t-xs);
     color: var(--c-ink-faint);
     font-variant-numeric: tabular-nums;
   }
 
-  .badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    padding: 0.2rem 0.6rem;
-    font-size: 0.75rem;
-    line-height: 1.6;
-    border-radius: 999px;
+  .status {
+    padding: 0.05rem 0.6rem;
+    font-weight: 500;
     border: 1px solid currentColor;
+    border-radius: 999px;
   }
 
-  /* 状态不只靠颜色区分，前面还有一个形状不同的圆点 */
-  .badge::before {
-    content: '';
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    background: currentColor;
-  }
-
-  /* 已上线：实心点 */
-  .badge--live {
-    color: #3f7a63;
-  }
-
-  /* 进行中：空心点 */
-  .badge--wip {
-    color: var(--c-warm);
-  }
-
-  .badge--wip::before {
-    background: none;
-    border: 1.5px solid currentColor;
-  }
-
-  /* 概念验证中：虚线描边，视觉上最轻，如实反映阶段最早 */
-  .badge--poc {
-    color: var(--c-ink-faint);
+  .status--concept {
+    color: #56698a;
     border-style: dashed;
   }
-
-  .badge--poc::before {
-    background: none;
-    border: 1.5px dashed currentColor;
+  .status--wip {
+    color: var(--c-warm);
+  }
+  .status--poc {
+    color: #8a6d3b;
+  }
+  .status--live {
+    color: #3f7a5a;
   }
 
-  /* 构思中：点状描边，比「概念验证中」还要早一步 */
-  .badge--concept {
-    color: #56698a;
-    border-style: dotted;
+  .project__headline {
+    margin-top: 0.45rem;
+    font-size: var(--t-h3);
+    font-weight: 600;
+    line-height: 1.4;
   }
 
-  .badge--concept::before {
-    background: none;
-    border: 1.5px dotted currentColor;
-  }
-
-  .item__period {
-    font-size: 0.8125rem;
-    color: var(--c-ink-faint);
-    font-variant-numeric: tabular-nums;
-  }
-
-  /* 有封面时让出第三栏；没有时正文自动补满，不留突兀的空白 */
-  .item__link:has(.item__cover) {
-    grid-template-columns: 9rem minmax(0, 1fr) minmax(0, 20rem);
-  }
-
-  .item__cover {
-    aspect-ratio: 4 / 3;
-    border-radius: var(--r-md);
+  /* 首页只露两行，完整的在详情页 */
+  .project__summary {
+    margin-top: 0.3rem;
+    font-size: var(--t-sm);
+    line-height: 1.65;
+    color: var(--c-ink-soft);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
     overflow: hidden;
-    background: var(--c-mist);
   }
 
-  .item__cover img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    transition: transform 0.6s var(--ease);
-  }
-
-  .item__link:hover .item__cover img {
-    transform: scale(1.03);
-  }
-
-  /* ---------- 右栏：内容 ---------- */
-
-  .item__headline {
-    display: inline;
-    font-size: clamp(1.1875rem, 1rem + 0.8vw, 1.625rem);
-    background-image: linear-gradient(var(--c-warm), var(--c-warm));
-    background-repeat: no-repeat;
-    background-size: 0% 1.5px;
-    background-position: 0 100%;
-    transition: background-size 0.4s var(--ease);
-  }
-
-  .item__link:hover .item__headline,
-  .item__link:focus-visible .item__headline {
-    background-size: 100% 1.5px;
-  }
-
-  .item__name {
-    margin-top: 0.6rem;
-    font-size: 0.875rem;
-    letter-spacing: 0.02em;
+  .project__role {
+    margin-top: 0.4rem;
+    font-size: var(--t-xs);
     color: var(--c-ink-faint);
   }
 
-  .item__summary {
-    margin-top: 0.9rem;
-    max-width: var(--measure);
-    color: var(--c-ink-soft);
-  }
-
-  .label {
-    display: block;
-    font-size: 0.75rem;
-    letter-spacing: 0.12em;
+  .project__arrow {
+    position: absolute;
+    right: 1.1rem;
+    top: 50%;
+    translate: 0 -50%;
     color: var(--c-ink-faint);
-    margin-bottom: 0.25rem;
+    transition:
+      transform 0.3s var(--ease),
+      color 0.3s var(--ease);
   }
 
-  .item__role {
-    margin-top: 1.4rem;
-    font-size: 0.9375rem;
-  }
-
-  .learned {
-    margin: 1.25rem 0 0;
-    padding-left: 1rem;
-    border-left: 2px solid var(--c-warm-soft);
-    max-width: var(--measure);
-  }
-
-  .learned p {
-    font-size: 0.9375rem;
-    line-height: 1.8;
-  }
-
-  .item__more {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    margin-top: 1.6rem;
-    font-size: 0.875rem;
-    color: var(--c-ink-soft);
-  }
-
-  .item__more svg {
-    transition: transform 0.35s var(--ease);
-  }
-
-  .item__link:hover .item__more,
-  .item__link:focus-visible .item__more {
+  .project:hover .project__arrow {
+    transform: translateX(4px);
     color: var(--c-warm);
   }
 
-  .item__link:hover .item__more svg,
-  .item__link:focus-visible .item__more svg {
-    transform: translateX(5px);
-  }
-
-  /* ---------- 移动端 ---------- */
-
-  @media (max-width: 760px) {
-    .item__link {
+  @media (max-width: 560px) {
+    .project {
       grid-template-columns: 1fr;
-      row-gap: 1rem;
+      padding: 0.75rem 0.75rem 1.1rem;
+      gap: 0.9rem;
     }
 
-    .item__side {
-      flex-direction: row;
-      align-items: center;
-      gap: 0.75rem;
-      padding-top: 0;
+    .project__thumb {
+      aspect-ratio: 5 / 2;
     }
 
-    .item__num {
-      display: none;
+    .project__text {
+      padding-inline: 0.35rem;
     }
 
-    .item__link:has(.item__cover) {
-      grid-template-columns: 1fr;
-    }
-
-    .item__cover {
-      max-width: 20rem;
+    .project__arrow {
+      top: auto;
+      bottom: 1.25rem;
+      translate: 0 0;
     }
   }
 </style>

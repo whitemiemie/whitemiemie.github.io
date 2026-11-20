@@ -11,20 +11,29 @@
  *   │       ├── DSC_0161.JPG
  *   │       └── DSC_0230.JPG
  *   ├── photography/             摄影：子文件夹 = 一组（人文 / 风景 / 建筑…），也可以直接放照片
- *   └── craft/                   手作：一个文件夹 = 一件作品，也可以直接放照片
+ *   ├── craft/                   手作：一个文件夹 = 一件作品，也可以直接放照片
+ *   └── _原图/                   原始大图（不上传、不显示）：scripts/prepare-photos.mjs 会把原图挪到这里，
+ *                                原位置换成压缩、转正、去掉 GPS 的网页版
+ *
+ * 多语言：一个相册里的 xxx.md 是中文；xxx.en.md / xxx.ms.md 是英文、马来文版本。
+ * 某种语言没有对应文件时，退回中文。
  *
  * 详细说明见 asserts/life slices/README.md
  */
 import { existsSync } from 'node:fs';
 import type { ImageMetadata } from 'astro';
 import { getCollection, type CollectionEntry } from 'astro:content';
-import { lifeCategories, type LifeCategory } from '../i18n/ui';
+import { lifeCategories, type Lang, type LifeCategory } from '../i18n/ui';
 
 /** 素材根目录（相对项目根目录）；content.config.ts 里 life 集合的 base 要和它一致 */
 export const LIFE_DIR = 'asserts/life slices';
 
 const imageModules = import.meta.glob<{ default: ImageMetadata }>(
-  '/asserts/life slices/**/*.{jpg,jpeg,png,webp,avif,gif,JPG,JPEG,PNG,WEBP,AVIF,GIF}',
+  [
+    '/asserts/life slices/**/*.{jpg,jpeg,png,webp,avif,gif,JPG,JPEG,PNG,WEBP,AVIF,GIF}',
+    // 以 _ 开头的文件夹（_原图）不上网站
+    '!/asserts/life slices/_*/**',
+  ],
   { eager: true }
 );
 
@@ -46,7 +55,10 @@ export interface Album {
   date?: string;
   photos: Photo[];
   cover?: Photo;
+  /** 当前语言的文字（没有就是中文） */
   entry?: CollectionEntry<'life'>;
+  /** 各语言的文字：xxx.md = zh，xxx.en.md = en，xxx.ms.md = ms */
+  texts: Partial<Record<Lang, CollectionEntry<'life'>>>;
   order?: number;
 }
 
@@ -91,7 +103,7 @@ async function loadAll(): Promise<LifeData> {
   const covers: LifeData['covers'] = {};
   const get = (category: LifeCategory, key: string) => {
     const id = `${category}/${key}`;
-    if (!albums.has(id)) albums.set(id, { category, key, photos: [] });
+    if (!albums.has(id)) albums.set(id, { category, key, photos: [], texts: {} });
     return albums.get(id)!;
   };
 
@@ -107,23 +119,42 @@ async function loadAll(): Promise<LifeData> {
   const entries = (await getCollection('life')).filter((e) => e.filePath && existsSync(e.filePath));
   for (const entry of entries) {
     const loc = locate(entry.filePath!);
-    if (loc) get(loc.category, loc.key).entry = entry;
+    if (!loc) continue;
+    const lang = (loc.file.match(/\.(en|ms)\.md$/i)?.[1]?.toLowerCase() ?? 'zh') as Lang;
+    get(loc.category, loc.key).texts[lang] = entry;
   }
 
   for (const album of albums.values()) {
     album.photos.sort((a, b) => natural.compare(a.file, b.file));
     const folder = album.key ? parseFolderName(album.key) : {};
-    const data = album.entry?.data;
-    album.title = data?.title ?? folder.title;
-    album.place = data?.place;
-    album.date = formatDate(data?.date) ?? folder.date;
-    album.order = data?.order;
-    album.cover = (data?.cover && album.photos.find((p) => p.file === data.cover)) || album.photos[0];
+    // 排序、日期、封面这些和语言无关的，以中文那份为准
+    const base = (album.texts.zh ?? album.texts.en ?? album.texts.ms)?.data;
+    album.title = base?.title ?? folder.title;
+    album.place = base?.place;
+    album.date = formatDate(base?.date) ?? folder.date;
+    album.order = base?.order;
+    album.cover = (base?.cover && album.photos.find((p) => p.file === base.cover)) || album.photos[0];
+    // 封面放在第一张：手账里它是最大、贴胶带的那张
+    if (album.cover) album.photos = [album.cover, ...album.photos.filter((p) => p !== album.cover)];
+    album.entry = album.texts.zh;
   }
 
   return {
-    albums: [...albums.values()].filter((a) => a.photos.length > 0 || a.entry?.body?.trim()),
+    albums: [...albums.values()].filter(
+      (a) => a.photos.length > 0 || Object.values(a.texts).some((e) => e?.body?.trim())
+    ),
     covers,
+  };
+}
+
+/** 把相册的标题、地点、正文换成某种语言的版本（没有就保留中文） */
+function localize(album: Album, lang: Lang): Album {
+  const entry = album.texts[lang] ?? album.texts.zh;
+  return {
+    ...album,
+    entry,
+    title: entry?.data.title ?? album.title,
+    place: entry?.data.place ?? album.place,
   };
 }
 
@@ -131,9 +162,9 @@ async function loadAll(): Promise<LifeData> {
  * 某个分类下的所有相册。
  * 排序：写了 order 的按 order；有日期的新的在前；没日期的按名字；散图放最后。
  */
-export async function getAlbums(category: LifeCategory): Promise<Album[]> {
+export async function getAlbums(category: LifeCategory, lang: Lang = 'zh'): Promise<Album[]> {
   cache ??= loadAll();
-  const all = (await cache).albums.filter((a) => a.category === category);
+  const all = (await cache).albums.filter((a) => a.category === category).map((a) => localize(a, lang));
   return all.sort((a, b) => {
     if (!a.key !== !b.key) return a.key ? -1 : 1;
     if (a.order !== undefined || b.order !== undefined) return (a.order ?? 1e9) - (b.order ?? 1e9);

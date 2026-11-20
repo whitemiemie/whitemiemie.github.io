@@ -57,6 +57,8 @@ const notes = defineCollection({
       course: z.string(),
       lecture: z.number(),
       title: z.string(),
+      /** 首页讲次列表里的一句话收获（可选，用自己的话写） */
+      takeaway: z.string().optional(),
       created: z.coerce.date().optional(),
       updated: z.coerce.date().optional(),
     })
@@ -65,11 +67,12 @@ const notes = defineCollection({
 
 /**
  * 生活切片的文字部分（照片本身由 src/lib/life.ts 直接从文件夹读取）。
- * asserts/life slices/<分类>/<相册文件夹>/<任意名字>.md —— 每个相册一份，可选；
+ * asserts/life slices/<分类>/<相册文件夹>/<任意名字>.md —— 每个相册一份，可选（中文）；
+ * 同名的 .en.md / .ms.md 是英文、马来文版本；
  * 可以只写正文，也可以在开头加 frontmatter 写标题、地点、日期。
  */
 const life = defineCollection({
-  loader: glob({ pattern: ['**/*.md', '!**/README.md'], base: './asserts/life slices' }),
+  loader: glob({ pattern: ['**/*.md', '!**/README.md', '!_*/**'], base: './asserts/life slices' }),
   schema: z.object({
     title: z.string().optional(),
     place: z.string().optional(),

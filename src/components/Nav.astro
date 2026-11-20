@@ -1,173 +1,388 @@
 ---
-import { languages, type Lang } from '../i18n/ui';
+/**
+ * 全站顶栏：固定在页面最上方的一整条毛玻璃。
+ * - 一直在，滚到哪里都能跳转；滚动后加一点阴影，和下面的内容分开
+ * - 首页上会标出「现在看到的是哪个分区」
+ * - 语言切换只放简称（中 / EN / BM），全称在提示文字里
+ * - 手机上收进「菜单」按钮
+ */
+import { languages, languagesShort, type Lang } from '../i18n/ui';
 import { useTranslations, localizedHref } from '../i18n/utils';
 
 interface Props {
   lang: Lang;
-  /** 当前页面「不带语言前缀」的路径，给语言切换器算兄弟语言的链接用，如 '/' 或 '/projects/chinsoon/' */
+  /** 当前页面「不带语言前缀」的路径，给语言切换器算兄弟语言的链接用，如 '/' 或 '/projects/autojot/' */
   currentPath?: string;
 }
 const { lang, currentPath = '/' } = Astro.props;
 const t = useTranslations(lang);
 
-// 用绝对锚点，这样导航在首页和项目详情页都能用
+// 用绝对锚点，这样导航在首页和详情页都能用
 const links = [
-  { href: '/#projects', label: t('nav.projects') },
-  { href: '/#notes', label: t('nav.notes') },
-  { href: '/#life', label: t('nav.life') },
-  { href: '/#about', label: t('nav.about') },
-  { href: '/#contact', label: t('nav.contact') },
+  { id: 'projects', label: t('nav.projects') },
+  { id: 'notes', label: t('nav.notes') },
+  { id: 'life', label: t('nav.life') },
+  { id: 'about', label: t('nav.about') },
+  { id: 'contact', label: t('nav.contact') },
 ];
 
 const langKeys = Object.keys(languages) as Lang[];
 ---
 
-<nav class="nav" aria-label={t('nav.ariaLabel')}>
-  <a class="nav__sig" href={localizedHref(lang, '/')} aria-label={t('nav.homeAria')}>Komiu</a>
-  <div class="nav__right">
-    <ul class="nav__list">
+<!-- 顶栏是 fixed 的，这一块占住它原本的高度，下面的内容就不会被盖住 -->
+<div class="bar-spacer" aria-hidden="true"></div>
+
+<div class="site-bar" data-site-bar>
+  <span class="bar__progress" aria-hidden="true" data-progress></span>
+  <nav class="bar" aria-label={t('nav.ariaLabel')}>
+    <span class="bar__indicator" aria-hidden="true" data-indicator></span>
+    <a class="bar__sig" href={localizedHref(lang, '/')} aria-label={t('nav.homeAria')}>Komiu</a>
+
+    <ul class="bar__links" id="site-menu">
       {
         links.map((l) => (
           <li>
-            <a href={localizedHref(lang, l.href)}>{l.label}</a>
-          </li>
-        ))
-      }
-    </ul>
-    <ul class="nav__lang" aria-label={t('nav.langSwitcherAria')}>
-      {
-        langKeys.map((key) => (
-          <li>
-            <a
-              href={localizedHref(key, currentPath)}
-              aria-current={key === lang ? 'true' : undefined}
-            >
-              {languages[key]}
+            <a href={localizedHref(lang, `/#${l.id}`)} data-nav-link={l.id}>
+              {l.label}
             </a>
           </li>
         ))
       }
     </ul>
-  </div>
-</nav>
+
+    <div class="bar__end">
+      <ul class="lang" aria-label={t('nav.langSwitcherAria')}>
+        {
+          langKeys.map((key) => (
+            <li>
+              <a
+                href={localizedHref(key, currentPath)}
+                lang={key}
+                title={languages[key]}
+                aria-label={languages[key]}
+                aria-current={key === lang ? 'true' : undefined}
+              >
+                {languagesShort[key]}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+
+      <button
+        class="menu-btn"
+        type="button"
+        aria-expanded="false"
+        aria-controls="site-menu"
+        aria-label={t('nav.menu')}
+        data-menu-btn
+      >
+        <span></span>
+        <span></span>
+      </button>
+    </div>
+  </nav>
+</div>
+
+<script>
+  const bar = document.querySelector<HTMLElement>('[data-site-bar]');
+  if (bar) {
+    const nav = bar.querySelector<HTMLElement>('.bar')!;
+    const progress = bar.querySelector<HTMLElement>('[data-progress]')!;
+    const indicator = bar.querySelector<HTMLElement>('[data-indicator]')!;
+    const linkEls = [...bar.querySelectorAll<HTMLAnchorElement>('[data-nav-link]')];
+
+    // ---------- 滚动：阴影 + 阅读进度线 ----------
+    let ticking = false;
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => {
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        bar.toggleAttribute('data-scrolled', window.scrollY > 8);
+        progress.style.transform = `scaleX(${max > 0 ? Math.min(1, window.scrollY / max) : 0})`;
+        ticking = false;
+      });
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+
+    // ---------- 一条高亮在导航之间滑动：跟着鼠标，离开后回到当前分区 ----------
+    const place = (a?: HTMLAnchorElement | null) => {
+      if (!a || window.matchMedia('(max-width: 760px)').matches) {
+        indicator.style.opacity = '0';
+        return;
+      }
+      const nr = nav.getBoundingClientRect();
+      const r = a.getBoundingClientRect();
+      indicator.style.opacity = '1';
+      indicator.style.width = `${r.width}px`;
+      indicator.style.transform = `translate(${r.left - nr.left}px, ${r.bottom - nr.top - 2}px)`;
+    };
+    const current = () => linkEls.find((a) => a.hasAttribute('aria-current'));
+    linkEls.forEach((a) => {
+      a.addEventListener('pointerenter', () => place(a));
+      a.addEventListener('focus', () => place(a));
+    });
+    bar.querySelector('.bar__links')!.addEventListener('pointerleave', () => place(current()));
+    window.addEventListener('resize', () => place(current()));
+
+    // ---------- 手机菜单 ----------
+    const btn = bar.querySelector<HTMLButtonElement>('[data-menu-btn]')!;
+    const setOpen = (open: boolean) => {
+      bar.toggleAttribute('data-open', open);
+      btn.setAttribute('aria-expanded', String(open));
+    };
+    btn.addEventListener('click', () => setOpen(!bar.hasAttribute('data-open')));
+    linkEls.forEach((a) => a.addEventListener('click', () => setOpen(false)));
+    document.addEventListener('keydown', (e) => e.key === 'Escape' && setOpen(false));
+
+    // ---------- 首页：标出当前看到的分区 ----------
+    const links = new Map(linkEls.map((a) => [a.dataset.navLink!, a]));
+    const sections = [...links.keys()]
+      .map((id) => document.getElementById(id))
+      .filter((s): s is HTMLElement => Boolean(s));
+    const mark = (id?: string) => {
+      links.forEach((a, key) => (key === id ? a.setAttribute('aria-current', 'location') : a.removeAttribute('aria-current')));
+      if (!bar.querySelector('.bar__links:hover')) place(current());
+    };
+    if (sections.length && 'IntersectionObserver' in window) {
+      const io = new IntersectionObserver(
+        (entries) => {
+          for (const e of entries) if (e.isIntersecting) mark(e.target.id);
+        },
+        { rootMargin: '-50% 0px -50% 0px' }
+      );
+      sections.forEach((s) => io.observe(s));
+      const hero = document.querySelector('.hero');
+      if (hero) new IntersectionObserver(([e]) => e.isIntersecting && mark()).observe(hero);
+    }
+  }
+</script>
 
 <style>
-  .nav {
+  .bar-spacer {
+    height: var(--bar-h);
+  }
+
+  .site-bar {
+    position: fixed;
+    inset: 0 0 auto 0;
+    z-index: 60;
+    height: var(--bar-h);
+    background: rgba(252, 249, 244, 0.72);
+    -webkit-backdrop-filter: blur(16px) saturate(1.25);
+    backdrop-filter: blur(16px) saturate(1.25);
+    border-bottom: 1px solid rgba(30, 46, 51, 0.08);
+    transition:
+      background 0.3s var(--ease),
+      box-shadow 0.3s var(--ease);
+  }
+
+  .site-bar[data-scrolled] {
+    background: rgba(252, 249, 244, 0.86);
+    box-shadow: 0 10px 30px -22px rgba(30, 46, 51, 0.45);
+  }
+
+  .bar {
     position: relative;
-    z-index: 3;
+    max-width: 82rem;
+    height: 100%;
+    margin-inline: auto;
+    padding-inline: var(--gutter);
     display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 1rem;
-    padding: clamp(1.25rem, 2.5vw, 2rem) 0;
+    align-items: center;
+    gap: clamp(1rem, 3vw, 2.5rem);
   }
 
-  .nav__sig {
+  .bar__sig {
+    margin-right: auto;
     font-family: var(--f-hand);
-    font-size: 1.75rem;
+    font-size: 1.65rem;
     font-weight: 600;
-    text-decoration: none;
-    color: var(--c-ink);
     line-height: 1;
+    color: var(--c-ink);
+    text-decoration: none;
   }
 
-  .nav__right {
+  .bar__links {
     display: flex;
-    align-items: baseline;
-    flex-wrap: wrap;
-    gap: clamp(1rem, 2.5vw, 2rem);
-  }
-
-  .nav__list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: clamp(1rem, 2.2vw, 2.25rem);
+    gap: clamp(1rem, 2.2vw, 2.1rem);
     list-style: none;
     margin: 0;
     padding: 0;
     font-size: 0.9375rem;
   }
 
-  .nav__list a {
+  .bar__links a {
     position: relative;
-    text-decoration: none;
+    display: block;
+    padding-block: 0.35rem;
     color: var(--c-ink-soft);
-    padding-block: 0.25rem;
+    text-decoration: none;
     transition: color 0.25s var(--ease);
   }
 
-  /* 下划线从左展开，只在 hover/focus 时出现 */
-  .nav__list a::after {
-    content: '';
+  /* 滑动的高亮线：位置由脚本算，整条在导航之间平移 */
+  .bar__indicator {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--c-warm);
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      transform 0.45s var(--ease),
+      width 0.45s var(--ease),
+      opacity 0.3s var(--ease);
+  }
+
+  /* 阅读进度：顶栏底边一条很细的线，滚到哪里走到哪里 */
+  .bar__progress {
     position: absolute;
     left: 0;
-    bottom: 0;
-    width: 100%;
-    height: 1.5px;
-    background: var(--c-warm);
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: linear-gradient(90deg, rgba(196, 121, 90, 0.35), rgba(196, 121, 90, 0.8));
     transform: scaleX(0);
     transform-origin: left;
-    transition: transform 0.32s var(--ease);
+    pointer-events: none;
   }
 
-  .nav__list a:hover,
-  .nav__list a:focus-visible {
+  .bar__links a:hover,
+  .bar__links a:focus-visible,
+  .bar__links a[aria-current] {
     color: var(--c-ink);
   }
 
-  .nav__list a:hover::after,
-  .nav__list a:focus-visible::after {
-    transform: scaleX(1);
-  }
-
-  /* ---------- 语言切换 ---------- */
-
-  .nav__lang {
+  .bar__end {
     display: flex;
-    gap: 0.6rem;
-    list-style: none;
-    margin: 0;
-    padding: 0.15rem 0 0.15rem 0.6rem;
-    font-size: 0.8125rem;
-    border-left: 1px solid rgba(30, 46, 51, 0.14);
+    align-items: center;
+    gap: 0.75rem;
   }
 
-  .nav__lang a {
+  /* ---------- 语言：小小的分段开关 ---------- */
+
+  .lang {
+    display: flex;
+    gap: 2px;
+    margin: 0;
+    padding: 3px;
+    list-style: none;
+    border-radius: 999px;
+    background: rgba(30, 46, 51, 0.06);
+  }
+
+  .lang a {
+    display: block;
+    min-width: 2.1rem;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1.5;
+    text-align: center;
     text-decoration: none;
     color: var(--c-ink-faint);
-    transition: color 0.25s var(--ease);
+    transition:
+      color 0.2s var(--ease),
+      background 0.2s var(--ease);
   }
 
-  .nav__lang a:hover,
-  .nav__lang a:focus-visible {
+  .lang a:hover {
     color: var(--c-ink);
   }
 
-  .nav__lang a[aria-current='true'] {
-    color: var(--c-warm);
-    font-weight: 600;
+  .lang a[aria-current='true'] {
+    color: var(--c-ink);
+    background: var(--paper);
+    box-shadow: 0 1px 3px rgba(30, 46, 51, 0.14);
   }
 
-  @media (max-width: 640px) {
-    .nav {
+  /* ---------- 手机菜单 ---------- */
+
+  .menu-btn {
+    display: none;
+    width: 2.5rem;
+    height: 2.5rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--c-ink);
+    cursor: pointer;
+    place-content: center;
+    gap: 5px;
+  }
+
+  .menu-btn span {
+    display: block;
+    width: 18px;
+    height: 1.5px;
+    border-radius: 2px;
+    background: currentColor;
+    transition: transform 0.3s var(--ease);
+  }
+
+  .site-bar[data-open] .menu-btn span:first-child {
+    transform: translateY(3.25px) rotate(45deg);
+  }
+  .site-bar[data-open] .menu-btn span:last-child {
+    transform: translateY(-3.25px) rotate(-45deg);
+  }
+
+  @media (max-width: 760px) {
+    .menu-btn {
+      display: inline-grid;
+    }
+
+    .bar__links {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      display: none;
       flex-direction: column;
-      align-items: flex-start;
-      gap: 0.5rem;
-      padding: 1rem 0 0.5rem;
+      gap: 0;
+      padding: 0.25rem var(--gutter) 1rem;
+      background: rgba(252, 249, 244, 0.97);
+      -webkit-backdrop-filter: blur(16px);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(30, 46, 51, 0.08);
+      box-shadow: 0 18px 30px -24px rgba(30, 46, 51, 0.5);
+      font-size: 1rem;
     }
-    .nav__sig {
-      font-size: 1.5rem;
+
+    .site-bar[data-open] .bar__links {
+      display: flex;
     }
-    .nav__right {
-      gap: 0.75rem;
+
+    .bar__links a {
+      padding-block: 0.8rem;
+      border-bottom: 1px solid rgba(30, 46, 51, 0.06);
     }
-    .nav__list {
-      font-size: 0.875rem;
-      gap: 1rem;
+
+    .bar__indicator {
+      display: none;
     }
-    .nav__lang {
-      padding-left: 0;
-      border-left: 0;
+
+    .bar__links a[aria-current] {
+      color: var(--c-warm);
+    }
+  }
+
+  :global(html.is-embedded) .site-bar,
+  :global(html.is-embedded) .bar-spacer {
+    display: none;
+  }
+
+  @media print {
+    .site-bar,
+    .bar-spacer {
+      display: none;
     }
   }
 </style>

@@ -3,6 +3,7 @@ course: PSY111
 lecture: 10
 title: Nerve Cells and Impulses + Synapses
 created: 2026-11-19
+takeaway: 神经元里面靠电、之间靠化学；下一个神经元发不发，要看信号加起来够不够。
 ---
 
 # 10 Nerve Cells and Synapses（神经细胞、神经冲动与突触）

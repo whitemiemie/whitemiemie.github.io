@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import Nav from '../Nav.astro';
 import Hero from '../Hero.astro';
 import Projects from '../Projects.astro';
 import Notes from '../Notes.astro';
@@ -18,6 +19,8 @@ const t = useTranslations(lang);
 ---
 
 <Base lang={lang} title={t('meta.title')} description={t('meta.description')}>
+  <!-- 顶栏放在首屏外面：首屏自己是一个层叠上下文，放在里面会被下面的分区盖住 -->
+  <Nav lang={lang} currentPath="/" />
   <Hero lang={lang} />
 
   <main>

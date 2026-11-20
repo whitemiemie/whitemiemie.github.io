@@ -1,4 +1,8 @@
 ---
+/**
+ * 关于我：两小段自我介绍 + 一张「最近」小清单（在学 / 在做 / 在想 / 在攒），最后手写签名。
+ * 文案在 src/i18n/ui.ts 的 about.*
+ */
 import Section from './Section.astro';
 import type { Lang } from '../i18n/ui';
 import { useTranslations } from '../i18n/utils';
@@ -9,29 +13,29 @@ interface Props {
 const { lang } = Astro.props;
 const t = useTranslations(lang);
 
-// 文案基于 内容.md 6.2，正文压缩到 300 字上下，只留还站得住的那几件事
 const paragraphs = t('about.paragraphs');
-// 内容.md 6.3：能力方向，不冒充正式技能等级，不做百分比进度条
-const abilities = t('about.abilities');
+const now = t('about.now');
 ---
 
 <Section id="about" index="04" title={t('about.title')}>
-  <div class="about">
-    <div class="about__prose">
-      {paragraphs.map((p, i) => <p data-reveal style={`--d:${i * 70}ms`}>{p}</p>)}
+  <div class="about" data-reveal>
+    <div class="about__text">
+      {paragraphs.map((p) => <p>{p}</p>)}
+      <p class="sign" aria-label="Komiu">Komiu</p>
     </div>
 
-    <aside class="about__side">
-      <h3 class="side__title">{t('about.sideTitle')}</h3>
-      <ul class="abilities">
+    <aside class="now">
+      <h3 class="now__title">{t('about.sideTitle')}</h3>
+      <dl>
         {
-          abilities.map((a, i) => (
-            <li data-reveal style={`--d:${i * 60}ms`}>
-              {a}
-            </li>
+          now.map((n) => (
+            <>
+              <dt>{n.label}</dt>
+              <dd>{n.text}</dd>
+            </>
           ))
         }
-      </ul>
+      </dl>
     </aside>
   </div>
 </Section>
@@ -39,87 +43,90 @@ const abilities = t('about.abilities');
 <style>
   .about {
     display: grid;
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
-    gap: clamp(2.5rem, 6vw, 5rem);
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    gap: clamp(2rem, 6vw, 5rem);
     align-items: start;
   }
 
-  .about__prose p {
-    max-width: var(--measure);
-    margin-bottom: 1.5rem;
-    line-height: 1.9;
+  .about__text {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    max-width: 36rem;
   }
 
-  .about__prose p:first-child {
+  .about__text p {
     font-size: var(--t-lead);
-    color: var(--c-ink);
-  }
-
-  .about__prose p:not(:first-child) {
+    line-height: 1.9;
     color: var(--c-ink-soft);
   }
 
-  /* ---------- 能力方向 ---------- */
-
-  .about__side {
-    position: sticky;
-    top: 3rem;
+  /* 签名：手写体只用在名字上 */
+  .about__text .sign {
+    align-self: flex-end;
+    margin-top: 0.25rem;
+    font-family: var(--f-hand);
+    font-size: 2.2rem;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--c-ink);
+    rotate: -5deg;
   }
 
-  .side__title {
-    font-size: 0.75rem;
-    letter-spacing: 0.12em;
-    color: var(--c-ink-faint);
+  .sign::before {
+    content: '— ';
+    color: var(--c-warm);
+  }
+
+  /* ---------- 最近 ---------- */
+
+  .now {
+    padding: clamp(1.25rem, 3vw, 1.75rem);
+    background: #fff;
+    border-radius: 18px;
+  }
+
+  .now__title {
+    font-size: var(--t-xs);
     font-weight: 500;
-    margin-bottom: 1.1rem;
+    letter-spacing: 0.16em;
+    color: var(--c-ink-faint);
   }
 
-  .abilities {
-    list-style: none;
+  /* 标签那一栏按最长的标签自动定宽（中文两个字、英文 Collecting 都放得下） */
+  .now dl {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    column-gap: 1.25rem;
+    margin: 0.5rem 0 0;
+  }
+
+  .now dt,
+  .now dd {
+    padding: 0.75rem 0;
+    font-size: var(--t-sm);
+    border-bottom: 1px solid rgba(30, 46, 51, 0.07);
+  }
+
+  .now dt:nth-last-child(2),
+  .now dd:last-child {
+    border-bottom: 0;
+  }
+
+  .now dt {
+    font-weight: 600;
+    color: var(--c-warm);
+  }
+
+  .now dd {
     margin: 0;
-    padding: 0;
+    line-height: 1.6;
+    color: var(--c-ink);
   }
 
-  .abilities li {
-    position: relative;
-    padding: 0.7rem 0 0.7rem 1.35rem;
-    font-size: 0.9375rem;
-    line-height: 1.7;
-    border-top: 1px solid rgba(30, 46, 51, 0.08);
-  }
-
-  .abilities li:last-child {
-    border-bottom: 1px solid rgba(30, 46, 51, 0.08);
-  }
-
-  /* 小圆点代替项目符号，hover 时变成暖色并轻微放大 */
-  .abilities li::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 1.42em;
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    background: var(--c-ink-faint);
-    transition:
-      background 0.3s var(--ease),
-      transform 0.3s var(--ease);
-  }
-
-  .abilities li:hover::before {
-    background: var(--c-warm);
-    transform: scale(1.7);
-  }
-
-  @media (max-width: 860px) {
+  @media (max-width: 820px) {
     .about {
       grid-template-columns: 1fr;
-      gap: 2.5rem;
-    }
-
-    .about__side {
-      position: static;
     }
   }
 </style>

@@ -1,0 +1,62 @@
+---
+/**
+ * 全站的鼠标交互（只在有鼠标、且没有开启「减少动态效果」的设备上生效，手机上保持安静）：
+ * - [data-spotlight]：一团柔光跟着鼠标在色块上移动（写入 --mx / --my）
+ * - [data-tilt="6"]：元素朝鼠标方向微微倾斜，数字是最大角度（写入 --rx / --ry，
+ *   以及 -0.5~0.5 的 --px / --py，给里面的图层做视差用）
+ * 不加任何额外的界面元素，只是让已有的东西「对鼠标有反应」。
+ */
+---
+
+<script>
+  const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  if (fine && !still) {
+    document.documentElement.classList.add('has-pointer-fx');
+
+    // ---------- 柔光 ----------
+    document.querySelectorAll<HTMLElement>('[data-spotlight]').forEach((el) => {
+      el.addEventListener('pointermove', (e) => {
+        const r = el.getBoundingClientRect();
+        el.style.setProperty('--mx', `${e.clientX - r.left}px`);
+        el.style.setProperty('--my', `${e.clientY - r.top}px`);
+      });
+    });
+
+    // ---------- 倾斜 + 视差 ----------
+    document.querySelectorAll<HTMLElement>('[data-tilt]').forEach((el) => {
+      const max = Number(el.dataset.tilt) || 6;
+      let frame = 0;
+      const set = (x: number, y: number) => {
+        el.style.setProperty('--ry', `${x * max}deg`);
+        el.style.setProperty('--rx', `${-y * max}deg`);
+        el.style.setProperty('--px', String(x));
+        el.style.setProperty('--py', String(y));
+      };
+      el.addEventListener('pointermove', (e) => {
+        const r = el.getBoundingClientRect();
+        const x = (e.clientX - r.left) / r.width - 0.5;
+        const y = (e.clientY - r.top) / r.height - 0.5;
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(() => set(x, y));
+      });
+      el.addEventListener('pointerleave', () => {
+        cancelAnimationFrame(frame);
+        set(0, 0);
+      });
+    });
+  }
+</script>
+
+<style is:global>
+  .has-pointer-fx [data-tilt] {
+    transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+    transition: transform 0.6s var(--ease);
+  }
+
+  /* 鼠标在上面时跟得快一点，离开时慢慢回正 */
+  .has-pointer-fx [data-tilt]:hover {
+    transition-duration: 0.15s;
+  }
+</style>
