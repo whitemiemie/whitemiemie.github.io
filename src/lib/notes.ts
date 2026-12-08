@@ -2,15 +2,18 @@ import { getCollection, type CollectionEntry } from 'astro:content';
 
 export type Note = CollectionEntry<'notes'>;
 
+/** 排序用：取讲次里的第一个数字（"2–3" → 2） */
+const lectureOrder = (note: Note) => Number(String(note.data.lecture).match(/\d+/)?.[0] ?? 0);
+
 /** 某门课已整理的笔记，按讲次排序 */
 export async function getCourseNotes(course: string): Promise<Note[]> {
   const all = await getCollection('notes', (e) => e.id.startsWith(`${course}/`));
-  return all.sort((a, b) => a.data.lecture - b.data.lecture);
+  return all.sort((a, b) => lectureOrder(a) - lectureOrder(b));
 }
 
 export async function getAllNotes(): Promise<Note[]> {
   const all = await getCollection('notes');
-  return all.sort((a, b) => a.id.localeCompare(b.id) || a.data.lecture - b.data.lecture);
+  return all.sort((a, b) => a.id.localeCompare(b.id) || lectureOrder(a) - lectureOrder(b));
 }
 
 /**
@@ -24,7 +27,8 @@ export function noteTitle(note: Note): { en: string; zh?: string } {
   return m ? { en: m[1].trim(), zh: m[2].trim() } : { en: withoutNumber };
 }
 
-export const lectureNo = (note: Note) => String(note.data.lecture).padStart(2, '0');
+/** 显示用的讲次编号：6 → '06'，"2–3" → '02–03' */
+export const lectureNo = (note: Note) => String(note.data.lecture).replace(/\d+/g, (n) => n.padStart(2, '0'));
 
 /* ---------------------------------------------------------------------------
  * 首页「考考你」：直接从笔记里的「练习题」读选择题，笔记更新题目就跟着更新。

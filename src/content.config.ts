@@ -37,8 +37,9 @@ const projects = defineCollection({
 });
 
 /**
- * 课程笔记。
- * 源文件在 Obsidian 库「个人知识笔记库/笔记/心理学/<课程>」，用 scripts/sync-notes.sh 同步进来。
+ * 课程笔记（公开稿）。
+ * 原稿在私人仓库 knowledge-notes，用 `npm run notes`（scripts/sync-notes.mjs）筛成公开稿放进来。
+ * 这里的文件每次同步都会被覆盖：要改内容请改原稿，不要直接改这里。
  * 目录名 = 课程（如 psy111），文件名经 slugify 后成为网址，如 /notes/psy111/06-memory/
  */
 const notes = defineCollection({
@@ -55,7 +56,8 @@ const notes = defineCollection({
   schema: z
     .object({
       course: z.string(),
-      lecture: z.number(),
+      /** 讲次：6，或者两讲合成一篇时写成 "2–3" */
+      lecture: z.union([z.number(), z.string()]),
       title: z.string(),
       /** 首页讲次列表里的一句话收获（可选，用自己的话写） */
       takeaway: z.string().optional(),
