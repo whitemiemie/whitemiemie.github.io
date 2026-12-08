@@ -50,6 +50,7 @@ flowchart TD
 | **Maintenance** rehearsal：留在 STM | **Elaborative** rehearsal：送进 LTM（更有效） | rote learning = 用 maintenance 的方式硬塞进 LTM |
 | **Massed** practice：考前一次塞完 | **Distributed** practice：分散复习（更好） | |
 | **Episodic**：个人经历 | **Semantic**：一般知识 | 两者都属于 declarative |
+| **H.M.**：手术切除 hippocampus，记不住新东西 | **Phineas Gage**：铁棍穿过 PFC，人格改变 | 常见错法：以为 H.M. 是被铁棍穿头 |
 
 ---
 
@@ -65,6 +66,8 @@ Memory 是一个主动的系统：encoding（把感官信息转换成大脑能�
 > - **Information-processing model**：把记忆比作电脑处理信息，分三个阶段（sensory → STM → LTM）。影响最大，但被批评把记忆当成一个个"盒子"，而研究显示记忆更像一个连续体。
 > - **Parallel distributed processing (PDP)**：记忆在一个庞大的神经网络里**同时**进行，所以能一次提取一个记忆的多个方面，反应更快。
 > - **Levels-of-processing model**：按**意义**加工（deep）的信息，比只按**声音或外形**加工（shallow）的信息记得更久、更牢。
+
+- ⚠️ Shallow 是按**外形**（structural）或**声音**（phonemic）加工。Iconic 是视觉的 sensory memory，不是加工层次。
 
 ### 2. Sensory memory `S11–15`
 
@@ -148,6 +151,8 @@ STM：使用信息时短暂保存它的地方。**容量 7±2**（Miller's magic
 > - **Context-dependent learning**：**物理环境**。例子：潜水员在水下背的单词，在水下考得更好（Godden & Baddeley, 1975，课件没写名字）；走进另一个房间就忘了要干什么，回到原来的房间又想起来。
 > - **State-dependent learning**：**生理或心理状态**。例子：吵架生气的时候，特别容易想起对方所有让你生气的事。
 
+- ⚠️ Context / state-dependent 是 **encoding specificity** 的两种，不是 recall 的分类。
+
 > [!note]- Recall vs recognition
 > - **Recall**：线索很少，要靠自己把信息"拉"出来，例如简答题、填空题。失败就是 **retrieval failure**，比如 **tip-of-the-tongue（TOT）**：知道这个词几个字、什么字母开头，就是说不出来。对策是先别想了，大脑会在后台继续找，过一会儿它会自己冒出来。
 > - **Recognition**：线索就是答案本身，你只需要判断"见没见过"，例如选择题、判断题。对人脸特别准，但容易出现 **false positive**（以为认得其实没见过），目击证人就常犯这种错。
@@ -227,6 +232,8 @@ STM：使用信息时短暂保存它的地方。**容量 7±2**（Miller's magic
 > - **结果**：再也无法形成新的 declarative 记忆（semantic 和 episodic 都不行），但 **nondeclarative 记忆完好**。
 > - **所以**：① hippocampus 是形成新的 declarative 记忆的关键；② declarative 和 nondeclarative 是**两个独立的系统**，这是 LTM 要分成两大类的证据。
 
+- ⚠️ 不要和 **Phineas Gage** 混：Gage 是铁棍穿过头、伤到 PFC、人格改变（[[11-Anatomy of the Nervous System]]）；H.M. 是**手术**切除 hippocampus，记不住新东西。
+
 > [!note]- 失忆症 `S56–58`
 > - **Retrograde amnesia**：忘掉受伤**之前**的事。常见于事故和电休克治疗，因为 consolidation 被打断了。类比：电脑每 5 分钟自动保存一次，死机时最后 5 分钟的工作就丢了。
 > - **Anterograde amnesia**：受伤**之后**无法形成新的长期记忆，可能由 hippocampus 损伤引起（例如 H.M.）。
@@ -238,10 +245,10 @@ STM：使用信息时短暂保存它的地方。**容量 7±2**（Miller's magic
 ## 跨课链接
 
 - **[[12-Sensation and Perception]]**：sensory memory 是知觉的入口；bottom-up / top-down processing 属于这一课。
-- **[[07-Learning Part 1]]**：classically conditioned reflexes 存在 nondeclarative memory 里。
+-  **[[07-08 Learning]]**：classically conditioned reflexes 存在 nondeclarative memory 里。
 - **[[10-Nerve Cells and Synapses]]**：glutamate 参与 learning、memory formation、synaptic plasticity；hippocampus 里的 ACh 参与记忆，所以 Alzheimer's 早期 ACh 神经元退化会影响记忆（Synapses 课件 S31–32）。LTP 就是突触层面的可塑性。
-- **[[11-Anatomy of the Nervous System]]**：hippocampus、amygdala、cerebellum 的位置。
-- **[[05-Motivation and Emotion]]**：amygdala 与情绪；flashbulb memory 背后的情绪机制；压力会损害记忆（`S36`）。
+-  **[[11-Anatomy of the Nervous System]]**：hippocampus、amygdala、cerebellum 的位置。
+-  **[[05-Motivation and Emotion]]**：amygdala 与情绪；flashbulb memory 背后的情绪机制；压力会损害记忆（`S36`）。
 
 ## 用在学习上
 
@@ -250,9 +257,62 @@ STM：使用信息时短暂保存它的地方。**容量 7±2**（Miller's magic
 - **分几天复习，比考前一晚塞完好**（distributed practice，见 Ebbinghaus 遗忘曲线）。
 - **把新概念和学过的东西连起来**，例如在笔记里互相链接、举自己生活里的例子，就是 elaborative rehearsal：连接越多，retrieval cue 越多。
 
+## 延伸问题
+
+> [!question]- Working memory 和 STM 是同一个东西吗？
+> 指的是同一段很短的记忆，但看法不同。传统的 STM 像一个**仓库**，信息放进去，等着被复述或者消失。Baddeley & Hitch 的 working memory 把它看成一张**工作台**：信息在这里被主动加工，比如心算、边读边理解句子。所以 working memory 被看作 STM 的更新概念，不是另一个独立的系统。
+
+> [!question]- Nondeclarative memory 也能再细分吗？
+> 可以，常见的有三种：**procedural memory**（技能和习惯，例如打字、骑车）、**条件化的反应**（例如闻到牙医诊所的味道就紧张）、**priming**（之前接触过的信息，会在不知不觉中让人更快认出相关的东西）。
+> 一个好记的分法：declarative 是能「说出来」的（知识 + 经历），nondeclarative 是说不出来、但「做得出来」的（技能 + 条件反应）。
+
+> [!question]- 为什么「记忆宫殿」（method of loci）有效？
+> 做法是想象自己走过一个很熟悉的地方，把要记的东西一件件"放"在沿路的位置上，回忆时再在脑中走一遍。它把每个项目都绑在一个具体的位置和画面上，等于给信息加了 **retrieval cue**（第 7 节），也是一种 elaborative rehearsal：新信息被接到已经牢牢记住的东西上。
+
+> [!question]- 专家的记忆力是不是全面都比较好？
+> 不是。Chase & Simon (1973) 让象棋高手和新手看棋盘几秒后复原：真实棋局，高手复原得好得多；棋子随机摆放时，高手的优势基本消失，和新手差不多。高手强在 **chunking**：他们能把整组棋子看成一个熟悉的局面（schema），一次记住一大块。记忆力的优势只出现在自己熟悉的领域里。
+
+> [!question]- 被误导信息改写过的记忆，还能找回原来的版本吗？
+> 常用一个比喻：记忆像一杯水，新信息像滴进去的颜料，混进去之后，很难再把原来的那杯水单独分离出来。这就是 constructive processing 和 misinformation effect（第 9 节）：人通常分不出哪些细节是原来的，哪些是后来加进去的。所以收集目击证词时，要尽早问，并且用不带暗示的问题。
+
+## 术语
+
+- **Encoding** :: 把感官信息转换成大脑能存的形式
+- **Storage** :: 把信息保存起来
+- **Retrieval** :: 把存着的信息取出来
+- **Iconic memory** :: 视觉的 sensory memory：容量大，不到 1 秒就消退
+- **Echoic memory** :: 听觉的 sensory memory，约 2–4 秒
+- **Selective attention** :: 决定哪些感官信息能进入 STM
+- **Cocktail party effect** :: 没在注意的声音里出现自己的名字也能听见；推翻 Broadbent 的 filter model
+- **Short-term memory (STM)** :: 容量 7±2，不复述约 12–30 秒，主要以声音编码
+- **Working memory** :: Baddeley & Hitch：主动加工信息的 STM，由 central executive 协调
+- **Central executive** :: working memory 的"老板"：分配注意、协调其他部件
+- **Chunking** :: 把零碎信息组成有意义的单元，在 STM 里放更多
+- **Maintenance rehearsal** :: 在脑中反复念，把信息留在 STM
+- **Elaborative rehearsal** :: 把新信息和已有知识联系起来，送进 LTM
+- **Levels-of-processing model** :: 按意义加工（deep）比按外形或声音（shallow）记得更牢
+- **Declarative memory** :: 有意识、说得出来的记忆：episodic + semantic
+- **Episodic memory** :: 个人经历，有时间和地点
+- **Semantic memory** :: 一般知识和事实
+- **Nondeclarative memory** :: 无意识、从行为看出来：procedural（技能）、priming、条件化的情绪反应
+- **Encoding specificity** :: 提取时的条件和编码时一样，更容易想起来
+- **Context-dependent learning** :: 物理环境相同时更容易回忆
+- **State-dependent learning** :: 生理或心理状态相同时更容易回忆
+- **Primacy effect** :: 一串信息的开头记得好，因为复述得多、进了 LTM
+- **Recency effect** :: 一串信息的结尾记得好，因为还在 STM；延迟回忆就消失
+- **Flashbulb memory** :: 情绪强烈事件的生动记忆；清晰不等于准确
+- **Misinformation effect** :: 事后的误导信息改变对事件的记忆
+- **Proactive interference** :: 旧的记忆干扰新的学习
+- **Retroactive interference** :: 新的学习干扰旧的记忆
+- **Retrieval failure** :: 记忆存着但取不出来，例如 tip-of-the-tongue
+- **Consolidation** :: 记忆形成时 neuron 结构和功能的变化；睡眠很重要
+- **Long-term potentiation (LTP)** :: 反复刺激使 synapse 的 receptor 数量和敏感度改变
+- **Retrograde amnesia** :: 忘掉受伤之前的事
+- **Anterograde amnesia** :: 受伤之后无法形成新的长期记忆
+
 ---
 
-## 练习题
+## 自测题
 
 > 先自己作答，再展开看答案。
 
@@ -278,7 +338,7 @@ A. Iconic memory 的容量约为 4 项　B. Iconic memory 的容量很大但持�
 A. Chunking　B. Cocktail party effect　C. Masking　D. Tip-of-the-tongue
 
 > [!success]- 答案
-> **B**。
+> **B**。你专心聊天时，还能听见背景里有人叫你的名字：没被注意的信号并没有被完全挡掉，只是被减弱了（Treisman 的 attenuation model）。Chunking、masking、tip-of-the-tongue 都和注意的过滤无关。
 
 **Q5.** H.M. 切除 hippocampus 后，最可能**保留**哪种能力？
 A. 记住新认识的人的名字　B. 记住今天早餐吃了什么　C. 通过练习学会一项新的手部技能　D. 学会一个新的历史事实

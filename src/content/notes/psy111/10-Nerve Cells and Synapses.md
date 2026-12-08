@@ -125,15 +125,10 @@ flowchart LR
 | 更多带负电的 anions | 更多 **Na⁺** |
 | 更多 **K⁺** | 更多 Cl⁻ |
 
-Voltage-gated 的 Na⁺ 和 K⁺ 通道都关着，只有少量 K⁺ 通道一直开着，让 K⁺ 慢慢漏到细胞外（课件备注也提到"有些资料说 K⁺ 通道部分开着"）。这种电荷差就是**电位**，像拉满的弓，为快速发放做好准备。
+Na⁺ 和 K⁺ 通道都关着（课件备注：有些资料说 K⁺ 通道部分开着）。这种电荷差就是**电位**，像拉满的弓，为快速发放做好准备。
 
-> [!note]- 为什么细胞内是负的？
-> 常见的误解是"里面失去了负电荷"，方向其实反了。（通识补充）
-> - pump 每轮送出 **3 个正电荷**、只送进 **2 个正电荷**，里面净少了 1 个**正**电荷；
-> - 静息时开着的少量 K⁺ 通道，让带正电的 K⁺ 慢慢漏出去；
-> - 细胞内有很多带负电的大分子（例如蛋白质），它们出不去。
->
-> 三者加起来，里面就比外面更负。
+> [!question]- 为什么静息时细胞里面是负的？
+> （通识补充）pump 每轮送出 **3 个正电荷**、只送进 **2 个正电荷**，等于里面净少了 1 个**正**电荷；再加上细胞内本来就有很多带负电的大分子，所以里面更负。
 
 ### 7. Action potential `N28–33`
 
@@ -142,7 +137,7 @@ Voltage-gated 的 Na⁺ 和 K⁺ 通道都关着，只有少量 K⁺ 通道一�
 | 阶段 | 发生了什么 | 电位 |
 |---|---|---|
 | Resting | pump 一直在维持浓度差；通道关着 | −70 mV |
-| 达到 threshold | 来自其他神经元的刺激够强，voltage-gated Na⁺ 通道迅速打开（K⁺ 通道也开始打开，但慢一些） | |
+| 达到 threshold | 来自其他神经元的刺激够强，Na⁺ 和 K⁺ 通道打开 | |
 | **Depolarization** | **Na⁺ 涌入**，细胞内变正 | +40 mV（备注：也有书写 +30） |
 | 峰值 | **Na⁺ 通道立刻关闭**，K⁺ 通道还开着 | |
 | **Repolarization → hyperpolarization** | **K⁺ 涌出**，电位往回降并低于 −70，然后 K⁺ 通道关闭 | 低于 −70 |
@@ -185,7 +180,7 @@ Voltage-gated 的 Na⁺ 和 K⁺ 通道都关着，只有少量 K⁺ 通道一�
 > - **结果**（三个观察）：
 >   1. 反射比沿 axon 传导**慢**：axon 约 40 m/s，经过反射弧有时只有 15 m/s 或更慢，而且更不稳定。
 >   2. 几个弱刺激在**略不同的时间**或**略不同的位置**出现，产生的反射比单个刺激强。
->   3. 一组肌肉被兴奋（收缩）时，和它作用相反的另一组肌肉会放松，例如同一条腿上的 flexor 和 extensor（S16）。
+>   3. 一组肌肉放松时，另一组肌肉被兴奋（例如 flexor 被抑制、extensor 被兴奋，S16）。
 > - **所以**：① 延迟发生在神经元之间的特殊连接处 → **synapse**；② → **temporal summation** 和 **spatial summation**；③ → synapse 不只能兴奋，也能**抑制**（对应后来的 IPSP）。
 > - 但 Sherrington 以为突触传递是**电的**，"太快了，不可能是化学的"（S20 备注），后来被 Loewi 推翻。
 
@@ -194,7 +189,7 @@ Voltage-gated 的 Na⁺ 和 K⁺ 通道都关着，只有少量 K⁺ 通道一�
 
 ### 11. EPSP 与 IPSP `S13–18`
 
-> [!note] PSP 是一种物质，还是一种现象？
+> [!question] PSP 是物质还是现象？
 > 是**现象**：突触后细胞**膜电压的变化**（S14）。
 
 | | EPSP（excitatory postsynaptic potential） | IPSP（inhibitory postsynaptic potential） |
@@ -205,7 +200,7 @@ Voltage-gated 的 Na⁺ 和 K⁺ 通道都关着，只有少量 K⁺ 通道一�
 | 没达到 threshold | **很快消退** | |
 
 - 一个神经元可以有**成千上万个突触**，temporal 和 spatial summation 可以同时发生。
-- 会不会产生动作电位，取决于**此刻所有 EPSP 和 IPSP 加起来**能否达到 threshold。
+- 会不会产生动作电位，取决于**此刻 IPSP 和 EPSP 的比例**。
 
 > [!tip] 漏水的桶
 > 把突触后神经元想成一个**会漏水的桶**：EPSP 是往里倒水，IPSP 是往外舀水，水位到刻度线（threshold）才溢出来，也就是产生动作电位。
@@ -279,6 +274,8 @@ Voltage-gated 的 Na⁺ 和 K⁺ 通道都关着，只有少量 K⁺ 通道一�
 - **SSRIs**（selective serotonin reuptake inhibitors）：**阻断 serotonin 的 reuptake**，serotonin 在 cleft 里停留更久，能反复结合受体。
 - **MAOIs**（monoamine oxidase inhibitors）：**阻断 MAO**，递质不被分解。
 
+- ⚠️ 课件没有 competitive inhibitor 这个说法：SSRI 不碰 receptor，只是阻断 reuptake。Antipsychotic 是**阻断** dopamine receptor，不会增强。
+
 ### 16. Ionotropic vs metabotropic `S36–41`
 
 递质结合受体 → 打开突触后的离子通道 → 离子流动 → 产生 depolarization 或 hyperpolarization。产生 EPSP 还是 IPSP，取决于**打开的是哪种离子通道**；效果还取决于受体是 ionotropic 还是 metabotropic。
@@ -301,7 +298,7 @@ Voltage-gated 的 Na⁺ 和 K⁺ 通道都关着，只有少量 K⁺ 通道一�
 
 **Hormone**：由腺体或其他细胞分泌、经**血液**运送到其他器官、改变其活动的化学物质。主要由 **endocrine glands** 生产，能在身体**多个部位**引发**持久**的变化。
 
-> [!note]- 激素表 `S45`（重点：melatonin、leptin、insulin、cortisol、epinephrine、oxytocin）
+> [!note]- 激素表 `S45`（先记这几个：melatonin、leptin、insulin、cortisol、epinephrine、oxytocin）
 > | 器官 | 激素 | 功能（部分） |
 > |---|---|---|
 > | Hypothalamus | 各种 releasing hormones | 促进或抑制 pituitary 释放激素 |
@@ -319,7 +316,7 @@ Voltage-gated 的 Na⁺ 和 K⁺ 通道都关着，只有少量 K⁺ 通道一�
 > | | **Cortisol** | 升高血糖和代谢 |
 > | Adrenal medulla | **Epinephrine**、norepinephrine | 作用类似 sympathetic nervous system |
 > | Pancreas | **Insulin** | 帮助葡萄糖进入细胞 |
-> | | Glucagon | 升高血糖（动员储存的糖原和脂肪） |
+> | | Glucagon | 把储存的脂肪转换成血糖 |
 > | Ovary | Estrogens、progesterone | 女性性征、怀孕 |
 > | Testis | Testosterone | 男性性征、阴毛 |
 > | Kidney | Renin | 调节血压，参与 hypovolemic thirst（体液量不足引起的口渴） |
@@ -338,22 +335,84 @@ flowchart LR
 
 > 课件 S46 是一张图，这里按 S45 的表格和通识画出。
 
+- ⚠️ Pituitary 不是 second messenger。Second messenger（例如 cyclic AMP）在**细胞里面**传信号，是 metabotropic receptor 的步骤（第 16 节）；pituitary 是放出 TSH 这类激素去指挥其他 glands。
+
 ---
 
 ## 跨课链接
 
 - **[[06-Memory]]**：glutamate 参与 learning、memory formation、synaptic plasticity；hippocampus 里的 ACh 参与记忆，所以 Alzheimer's 早期 ACh 神经元退化会影响记忆。LTP 就是突触层面的可塑性。
-- **[[11-Anatomy of the Nervous System]]**：CNS / PNS；反射弧 sensory → interneuron → motor；hypothalamus 和 pituitary 管激素；substantia nigra 的 dopamine 神经元参与运动控制，所以 dopamine 太少会导致 Parkinson's（S32）。
-- **[[12-Sensation and Perception]]**：sensory neuron 是感觉的起点；endorphins 止痛，接上 gate-control theory。
-- **[[05-Motivation and Emotion]]**：leptin 降低食欲、insulin、cortisol、epinephrine（作用像 sympathetic），以及 hypothalamus。
+-  **[[11-Anatomy of the Nervous System]]**：CNS / PNS；反射弧 sensory → interneuron → motor；hypothalamus 和 pituitary 管激素；S32 的"dopamine 太少 → Parkinson's"接上 substantia nigra 怎样参与运动。
+-  **[[12-Sensation and Perception]]**：sensory neuron 是感觉的起点；endorphins 止痛，接上 gate-control theory。
+-  **[[05-Motivation and Emotion]]**：leptin 降低食欲、insulin、cortisol、epinephrine（作用像 sympathetic），以及 hypothalamus。
 
 ## 用在学习上
 
-- 离子通道这一段，最容易只记住名词（Na⁺、K⁺、depolarization），却接不上顺序和原因。用上面"水坝和闸门"的比喻把它串成一个因果故事，就是 [[06-Memory]] 里说的 elaborative rehearsal，比死背牢得多。
+- 记离子通道这类过程，只记住名词（Na⁺、K⁺、depolarization）不够，要能讲出因果顺序：谁先开、为什么开、什么时候关。只记名词是 shallow processing；把它讲成一个因果故事（水坝和闸门），才是 elaborative rehearsal（见 [[06-Memory]]）。
+- 把"递质 → 作用 / 疾病 → 药物"串成一条线来记，比分开背三张表容易。
+
+## 延伸问题
+
+> [!question]- Axon hillock 是什么？和 threshold 有什么关系？
+> Axon hillock 是细胞体接上 axon 的那一小块，是**决定放不放电的地方**。所有 EPSP、IPSP 从 dendrites 传到细胞体，在 axon hillock 加总；同一时刻的净值达到 threshold，就在这里触发 action potential，沿 axon 传下去；没达到就什么都不发生（all-or-none）。考试可以写：Summation of EPSPs and IPSPs takes place at the axon hillock; if the net potential there reaches threshold, an action potential is fired.
+
+> [!question]- EPSP 和 IPSP 怎样决定下一个神经元放不放电？
+> 把下一个神经元想成一个从 −70 mV 开始的计分板，到 threshold 就放电：
+> - 每个 EPSP 加一点分（正离子流入，depolarization），让它**更接近** threshold。
+> - 每个 IPSP 扣一点分（K⁺ 流出或 Cl⁻ 流入，hyperpolarization），让它**更远离** threshold。
+> - 这些分数很小，而且很快消退，所以单独一个 EPSP 不够。
+> - Summation 是把**同一时刻**的分数加起来：temporal = 同一个 synapse 很快地连续送来；spatial = 很多 synapses 同时送来。
+> - 所以 12 个 EPSP 如果分散在 2 秒里，每个在下一个到之前就消退了，加不起来，就可能不放电。
+
+> [!question]- Myelin 为什么既加速、又省能量？
+> 有 myelin 的地方 Na⁺ 进不来，只能在 nodes of Ranvier 进入，action potential 在 nodes 之间跳着传（saltatory conduction），所以快。也因为只有 nodes 有离子进出，sodium-potassium pump 之后要泵回去的离子就少了，所以省能量。
+
+> [!question]- Synapse 研究的历史要记多少？
+> 记两个人就够：**Sherrington** 研究狗的反射，推断出有 synapse，还提出 temporal 和 spatial summation，但他以为传递是**电**的；**Loewi** 用青蛙心脏证明传递是**化学**的。
+
+## 术语
+
+- **Neuron** :: 神经系统中接收和传递信息的细胞
+- **Dendrites** :: 接收其他 neuron 信息的分支
+- **Soma** :: cell body，维持细胞运作
+- **Axon** :: 把信息从 soma 送出去的长纤维
+- **Axon terminal** :: axon 末端，synaptic vesicles 在这里释放 neurotransmitter
+- **Myelin** :: 包住 axon 的脂肪层，加快传导
+- **Saltatory conduction** :: action potential 在 nodes of Ranvier 之间跳着传，更快、更省能量
+- **Glial cells** :: 支持 neuron 的细胞：astrocytes、microglia、oligodendrocytes、Schwann cells、radial glia
+- **Afferent neuron** :: sensory neuron：把信息从感官送进 CNS
+- **Efferent neuron** :: motor neuron：把命令从 CNS 送到肌肉
+- **Resting potential** :: 静息时膜内比膜外负，约 −70 mV
+- **Sodium-potassium pump** :: 用 ATP 把 3 个 Na⁺ 泵出、2 个 K⁺ 泵入
+- **Threshold** :: 膜电位达到这个值，voltage-gated Na⁺ channels 才打开
+- **Action potential** :: 达到 threshold 后 all-or-none 的电信号
+- **Depolarization** :: Na⁺ 流入，膜电位升到约 +40 mV
+- **Repolarization** :: 峰值时 Na⁺ channels 关闭、K⁺ 流出，电位回落
+- **Hyperpolarization** :: K⁺ 继续流出，电位低于 −70 mV
+- **All-or-none** :: 要么完整地发放，要么完全不发放
+- **Refractory period** :: action potential 之后完全不能（absolute）或较难（relative）再发放的时间
+- **Synapse** :: 两个 neuron 之间传递信息的地方
+- **Synaptic vesicles** :: axon terminal 里装着 neurotransmitter 的小囊
+- **Exocytosis** :: vesicles 和膜融合，把 neurotransmitter 放进 synaptic cleft
+- **Receptor sites** :: postsynaptic neuron 上和 neurotransmitter 结合的位置
+- **EPSP** :: 让 postsynaptic neuron 去极化、更容易发放的 graded potential
+- **IPSP** :: 让 postsynaptic neuron 超极化、更难发放的 graded potential
+- **Temporal summation** :: 同一个 synapse 短时间内重复输入的叠加
+- **Spatial summation** :: 很多 synapse 同时输入的叠加
+- **Axon hillock** :: axon 的起点，PSP 在这里加总、决定是否发放
+- **Reuptake** :: neurotransmitter 被收回 axon terminal
+- **Agonist** :: 模拟或增强 neurotransmitter 作用的物质
+- **Antagonist** :: 阻断或减弱 neurotransmitter 作用的物质
+- **GABA** :: 主要的抑制性 neurotransmitter
+- **Glutamate** :: 主要的兴奋性 neurotransmitter，参与学习和记忆
+- **Ionotropic receptor** :: 直接打开离子通道，快而短
+- **Metabotropic receptor** :: 通过 G-protein 和 second messenger，慢而持久
+- **Hormone** :: glands 释放、经血液运送的化学信号
+- **Negative feedback** :: 某种 hormone 多了被侦测到，系统就减少它的分泌
 
 ---
 
-## 练习题
+## 自测题
 
 > 先自己作答，再展开看答案。
 
@@ -385,7 +444,7 @@ A. Motor neuron（efferent）　B. Sensory neuron（afferent）　C. Interneuron
 A. 和动作电位一样是 all-or-none　B. 是 graded depolarization，没达到 threshold 就很快消退　C. 由 K⁺ 流出引起　D. 只要 EPSP 的数目比 IPSP 多，就一定会产生动作电位
 
 > [!success]- 答案
-> **B**。C 描述的是 IPSP。D 是常见的误解：要看**此刻叠加的总和**能否达到 threshold，EPSP 会很快消退，所以时间也很重要。
+> **B**。C 描述的是 IPSP。D 是常见错法：要看**此刻叠加的总和**能否达到 threshold，EPSP 会很快消退，所以时间也很重要。
 
 **Q6.** Benzodiazepine（抗焦虑药）和 SSRI（抗抑郁药）的作用方式分别是：
 A. 都是 agonist　B. GABA agonist；阻断 serotonin 的 reuptake　C. GABA antagonist；阻断 monoamine oxidase　D. Dopamine antagonist；阻断 serotonin 的 reuptake
