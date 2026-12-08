@@ -24,8 +24,9 @@ const projects = defineCollection({
     /**
      * 严格区分阶段，不把计划写成成果（内容.md 13）；文案在 src/i18n/ui.ts 按语言翻译。
      * concept = 构思中（比 poc 更早，还没有任何原型）
+     * prep = 筹备中（已经决定要做，细节暂不公开）
      */
-    status: z.enum(['concept', 'wip', 'poc', 'live']),
+    status: z.enum(['concept', 'prep', 'wip', 'poc', 'live']),
     /** 一条最想让人带走的收获（首页要突出） */
     learned: z.string(),
     /** 封面图，没有就不渲染图位，不放占位图 */
@@ -59,12 +60,41 @@ const notes = defineCollection({
       /** 讲次：6，或者两讲合成一篇时写成 "2–3" */
       lecture: z.union([z.number(), z.string()]),
       title: z.string(),
-      /** 首页讲次列表里的一句话收获（可选，用自己的话写） */
+      /** 一句话收获（可选；首页目前不显示） */
       takeaway: z.string().optional(),
       created: z.coerce.date().optional(),
       updated: z.coerce.date().optional(),
     })
     .passthrough(),
+});
+
+/**
+ * 笔记的英文 / 马来文翻译稿。
+ * src/content/note-translations/<语言>/<课程>/<和公开稿同名>.md，id 形如 "en/psy111/06-memory"。
+ * 中文页直接读公开稿（中英混排）；英文、马来文页读这里，整篇都是对应的语言。
+ * 翻译稿照着公开稿翻，不经过原稿，所以不会带进任何私人内容。
+ * `source` = 翻译时那版公开稿正文的指纹（src/lib/note-hash.mjs），公开稿更新后
+ * `npm run notes` 会列出哪些翻译需要重翻。
+ */
+const noteTranslations = defineCollection({
+  loader: glob({
+    pattern: '**/*.md',
+    base: './src/content/note-translations',
+    generateId: ({ entry }) =>
+      entry
+        .replace(/\.md$/, '')
+        .split('/')
+        .map((part) => slugify(part))
+        .join('/'),
+  }),
+  schema: z.object({
+    course: z.string(),
+    lecture: z.union([z.number(), z.string()]),
+    /** 这一讲在该语言里的标题，如 "Ingatan" */
+    title: z.string(),
+    source: z.string(),
+    created: z.coerce.date().optional(),
+  }),
 });
 
 /**
@@ -87,4 +117,4 @@ const life = defineCollection({
   }),
 });
 
-export const collections = { projects, notes, life };
+export const collections = { projects, notes, noteTranslations, life };

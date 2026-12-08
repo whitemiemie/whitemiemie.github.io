@@ -1,7 +1,8 @@
 ---
 /**
- * 项目：两张紧凑的横向卡片（左边小插图，右边文字）。
- * 两个项目都还在早期，首页只放「是什么 + 进度 + 我的角色」，
+ * 项目：宽屏三列竖卡（上面插图、下面文字）；中等宽度退回一列横卡，手机上下叠。
+ * 三张卡在两列网格里会剩一张落单，所以宽屏直接排三列。
+ * 项目都还在早期，首页只放「是什么 + 进度 + 我的角色」，
  * 「我学到的」和完整过程放进详情页，不在首页占大篇幅。
  */
 import { getCollection } from 'astro:content';
@@ -58,7 +59,7 @@ const slugOf = (id: string) => id.slice(lang.length + 1);
 <style>
   .projects {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: clamp(1rem, 2.5vw, 1.75rem);
     margin: 0;
     padding: 0;
@@ -72,11 +73,12 @@ const slugOf = (id: string) => id.slice(lang.length + 1);
   .project {
     position: relative;
     display: grid;
-    grid-template-columns: 10rem minmax(0, 1fr);
-    align-items: center;
-    gap: 1.5rem;
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+    align-items: start;
+    gap: 1.15rem;
     width: 100%;
-    padding: 1.25rem 3rem 1.25rem 1.25rem;
+    padding: 0.85rem 0.85rem 1.35rem;
     color: inherit;
     text-decoration: none;
     background: #fff;
@@ -125,6 +127,10 @@ const slugOf = (id: string) => id.slice(lang.length + 1);
     color: #56698a;
     border-style: dashed;
   }
+  .status--prep {
+    color: #7a6488;
+    border-style: dashed;
+  }
   .status--wip {
     color: var(--c-warm);
   }
@@ -160,11 +166,14 @@ const slugOf = (id: string) => id.slice(lang.length + 1);
     color: var(--c-ink-faint);
   }
 
+  .project__text {
+    padding-inline: 0.4rem 1.75rem;
+  }
+
   .project__arrow {
     position: absolute;
-    right: 1.1rem;
-    top: 50%;
-    translate: 0 -50%;
+    right: 1.25rem;
+    bottom: 1.5rem;
     color: var(--c-ink-faint);
     transition:
       transform 0.3s var(--ease),
@@ -174,6 +183,31 @@ const slugOf = (id: string) => id.slice(lang.length + 1);
   .project:hover .project__arrow {
     transform: translateX(4px);
     color: var(--c-warm);
+  }
+
+  /* 中等宽度：三列太挤，两列又会剩一张落单，改成一列横卡 */
+  @media (max-width: 980px) {
+    .projects {
+      grid-template-columns: 1fr;
+    }
+
+    .project {
+      grid-template-columns: 10rem minmax(0, 1fr);
+      grid-template-rows: none;
+      align-items: center;
+      gap: 1.5rem;
+      padding: 1.25rem 3rem 1.25rem 1.25rem;
+    }
+
+    .project__text {
+      padding-inline: 0;
+    }
+
+    .project__arrow {
+      top: 50%;
+      bottom: auto;
+      translate: 0 -50%;
+    }
   }
 
   @media (max-width: 560px) {

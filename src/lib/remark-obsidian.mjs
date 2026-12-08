@@ -91,7 +91,15 @@ function transformCallout(node) {
 
 /* ---------------- 双链 ---------------- */
 
-function splitWikilinks(textNode, notesDir) {
+/** 还没整理的那一讲：鼠标移上去的提示，按笔记所在的文件夹判断语言 */
+const PENDING_HINT = {
+  zh: '这一讲的笔记还在整理',
+  en: 'Notes for this lecture are still being written',
+  ms: 'Nota kuliah ini masih disusun',
+};
+const langOf = (path) => path?.match(/[\\/]note-translations[\\/](en|ms)[\\/]/)?.[1] ?? 'zh';
+
+function splitWikilinks(textNode, notesDir, hint) {
   const value = textNode.value;
   WIKILINK_RE.lastIndex = 0;
   if (!WIKILINK_RE.test(value)) return null;
@@ -118,7 +126,7 @@ function splitWikilinks(textNode, notesDir) {
         children: [{ type: 'text', value: label }],
         data: {
           hName: 'span',
-          hProperties: { className: ['wikilink', 'wikilink--pending'], title: '这一讲的笔记还在整理' },
+          hProperties: { className: ['wikilink', 'wikilink--pending'], title: hint },
         },
       });
     }
@@ -131,6 +139,7 @@ function splitWikilinks(textNode, notesDir) {
 export default function remarkObsidian() {
   return (tree, file) => {
     const notesDir = file.path ? dirname(file.path) : null;
+    const hint = PENDING_HINT[langOf(file.path)];
 
     walk(tree, (node) => {
       if (node.type === 'blockquote') transformCallout(node);
@@ -143,7 +152,7 @@ export default function remarkObsidian() {
       let changed = false;
       for (const child of node.children) {
         if (child.type === 'text') {
-          const parts = splitWikilinks(child, notesDir);
+          const parts = splitWikilinks(child, notesDir, hint);
           if (parts) {
             next.push(...parts);
             changed = true;

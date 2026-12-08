@@ -209,6 +209,16 @@ const backHref = localizedHref(lang, '/#projects');
     border: 1.5px dotted currentColor;
   }
 
+  .badge--prep {
+    color: #7a6488;
+    border-style: dashed;
+  }
+
+  .badge--prep::before {
+    background: none;
+    border: 1.5px dashed currentColor;
+  }
+
   .period {
     font-size: 0.8125rem;
     color: var(--c-ink-faint);

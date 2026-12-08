@@ -13,6 +13,10 @@
  *   4. 残留检查没通过的笔记不会写进网站（网站上原有的版本保持不变），终端会列出是哪一行。
  *      修法：回原稿给那一句补上标记，推送到 GitHub 后再跑一次。不要直接改公开稿，下次会被覆盖。
  *
+ *   5. 检查英文 / 马来文翻译稿（src/content/note-translations/<语言>/<课程>/）：
+ *      没翻译的、公开稿更新后过期的，都会列出来；公开稿删掉了的，翻译稿也一起删。
+ *      翻译稿照着公开稿翻（不经过原稿），frontmatter 里的 source 是那版公开稿的指纹。
+ *
  * 跑完用 git diff 看一遍公开稿改了什么，确认没问题再提交。
  *
  * 测试用：--from <文件夹> 用本机的一个文件夹代替 GitHub 上的原稿（文件夹结构要和笔记库一样）。
@@ -22,11 +26,14 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFile
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { filterNote } from './filter-note.mjs';
+import { noteBody, noteHash } from '../src/lib/note-hash.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const REPO = process.env.NOTES_REPO ?? 'git@github.com:whitemiemie/knowledge-notes.git';
 const CACHE = join(ROOT, '.cache', 'knowledge-notes');
 const DEST = join(ROOT, 'src', 'content', 'notes');
+const TRANSLATIONS = join(ROOT, 'src', 'content', 'note-translations');
+const TRANSLATION_LANGS = ['en', 'ms'];
 
 /** 要公开的课程：原稿里的文件夹 → 网站里的文件夹 */
 const COURSES = [{ from: '笔记/心理学/PSY111', to: 'psy111' }];
@@ -99,6 +106,46 @@ for (const { from, to } of COURSES) {
     }
   }
 }
+
+/* ---------- 翻译稿 ---------- */
+
+let toTranslate = 0;
+console.log(`\n== 翻译稿（${TRANSLATION_LANGS.join(' / ')}）${dryRun ? '：按网站上现有的公开稿检查' : ''}`);
+for (const { to } of COURSES) {
+  const destDir = join(DEST, to);
+  if (!existsSync(destDir)) continue;
+  const notes = readdirSync(destDir).filter((f) => f.endsWith('.md')).sort();
+  for (const lang of TRANSLATION_LANGS) {
+    const trDir = join(TRANSLATIONS, lang, to);
+    for (const name of notes) {
+      const hash = noteHash(noteBody(readFileSync(join(destDir, name), 'utf8')));
+      const trPath = join(trDir, name);
+      if (!existsSync(trPath)) {
+        toTranslate++;
+        console.log(`  ✗ 还没翻译  ${lang}/${to}/${name}`);
+        continue;
+      }
+      const source = readFileSync(trPath, 'utf8').match(/^source:\s*["']?([0-9a-f]+)/m)?.[1];
+      if (source !== hash) {
+        toTranslate++;
+        console.log(`  ✗ 需要重翻  ${lang}/${to}/${name}（公开稿更新了，现在的指纹是 ${hash}）`);
+      }
+    }
+    if (existsSync(trDir)) {
+      for (const name of readdirSync(trDir).filter((f) => f.endsWith('.md'))) {
+        if (notes.includes(name)) continue;
+        if (!dryRun) unlinkSync(join(trDir, name));
+        console.log(`  − 删除      ${lang}/${to}/${name}（公开稿已经没有这篇）`);
+      }
+    }
+  }
+}
+if (!toTranslate) console.log('  ✓ 都是最新的');
+else
+  console.log(
+    `  有 ${toTranslate} 份翻译要补：照着公开稿翻成对应语言，frontmatter 的 source 写上面的指纹。\n` +
+      '  还没翻的那几讲，英文 / 马来文页面会先显示中文原稿，并在顶上说明。'
+  );
 
 console.log(dryRun ? '\n（--dry-run：没有写任何文件）' : '\n完成。用 git diff 看一遍公开稿改了什么，再提交。');
 if (failed) {

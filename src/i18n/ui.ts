@@ -55,6 +55,7 @@ export const ui = {
     'hero.photoAlt': 'Komiu on a grassy slope at dusk, with a resting deer behind her',
 
     'status.concept': 'Early concept',
+    'status.prep': 'In preparation',
     'status.wip': 'In progress',
     'status.poc': 'Proof of concept',
     'status.live': 'Live',
@@ -67,7 +68,6 @@ export const ui = {
     'notes.lead':
       "Courses I'm taking, and the notes I write while revising. They're mostly for me, but I'm sharing them in case they help someone learning the same thing.",
     'notes.pending': "Nothing written yet — I'll jot things down here when something clicks.",
-    'notes.lecturesLabel': 'Written up so far',
     'notes.lectureCount': (n: number) => `${n} ${n === 1 ? 'lecture' : 'lectures'}`,
     'notes.disclaimer':
       'These are my own revision notes, not official course material, so there may be mistakes. If you spot one, do tell me.',
@@ -104,7 +104,7 @@ export const ui = {
     'note.lecture': (n: number) => `Lecture ${n}`,
     'note.created': 'Written up',
     'note.langNotice':
-      'These notes are written in Chinese, with English terms kept as they appear in the lectures.',
+      "This lecture hasn't been translated yet, so you're seeing my original notes in Chinese.",
     'note.prev': 'Previous lecture',
     'note.next': 'Next lecture',
 
@@ -177,15 +177,6 @@ export const ui = {
     'player.secret': 'Title kept secret',
     'nav.menu': 'Menu',
     'notes.tabsAria': 'Courses',
-    'quiz.title': 'Questions I quiz myself with',
-    'quiz.invite': 'Want to try one?',
-    'quiz.from': (no: string, title: string) => `From lecture ${no} · ${title}`,
-    'quiz.correct': 'Correct!',
-    'quiz.wrong': (answer: string) => `Not quite — the answer is ${answer}.`,
-    'quiz.next': 'Another one',
-    'quiz.read': 'Read this lecture',
-    'quiz.langNote': 'The questions come from my notes, so they are in Chinese for now.',
-    'quiz.progress': (i: number, n: number) => `${i} / ${n}`,
     'postcard.label': 'Write me something',
     'postcard.placeholder': 'Hi Komiu, …',
     'postcard.topicsLabel': 'Not sure what to write? Pick a start:',
@@ -209,7 +200,7 @@ export const ui = {
     'about.sideTitle': 'Lately',
     'about.now': [
       { label: 'Learning', text: 'Intro to Psychology · Google UX Design' },
-      { label: 'Making', text: 'autojot · a game that teaches through play' },
+      { label: 'Making', text: 'psychology knowledge sharing · autojot · QiqiStory (in preparation)' },
       { label: 'Dreaming', text: 'opening a little online shop someday' },
       { label: 'Collecting', text: 'travel journals, photos and handmade things' },
     ],
@@ -251,6 +242,7 @@ export const ui = {
     'hero.photoAlt': 'Komiu 在黄昏的草坡上，身后有一只卧着的小鹿',
 
     'status.concept': '构思中',
+    'status.prep': '筹备中',
     'status.wip': '进行中',
     'status.poc': '概念验证中',
     'status.live': '已上线',
@@ -263,7 +255,6 @@ export const ui = {
     'notes.lead':
       '我正在上的课，和复习时写下的笔记。主要是写给自己的，顺便分享出来——如果你也在学，希望能帮上一点忙。',
     'notes.pending': '还没开始写，学到有意思的地方就记在这里。',
-    'notes.lecturesLabel': '已整理',
     'notes.lectureCount': (n: number) => `${n} 讲`,
     'notes.disclaimer':
       '这些是我自己复习时的整理和理解，不是课程的官方材料，难免有错。发现了的话，告诉我呀。',
@@ -368,15 +359,6 @@ export const ui = {
     'player.secret': '歌名保密',
     'nav.menu': '菜单',
     'notes.tabsAria': '课程',
-    'quiz.title': '复习时给自己出的题',
-    'quiz.invite': '你也试试？',
-    'quiz.from': (no: string, title: string) => `出自第 ${no} 讲 · ${title}`,
-    'quiz.correct': '答对了！',
-    'quiz.wrong': (answer: string) => `差一点，正确答案是 ${answer}。`,
-    'quiz.next': '换一题',
-    'quiz.read': '读这一讲',
-    'quiz.langNote': '',
-    'quiz.progress': (i: number, n: number) => `第 ${i} / ${n} 题`,
     'postcard.label': '写点什么给我',
     'postcard.placeholder': 'Hi Komiu，……',
     'postcard.topicsLabel': '不知道写什么？挑一个开头：',
@@ -400,7 +382,7 @@ export const ui = {
     'about.sideTitle': '最近',
     'about.now': [
       { label: '在学', text: '心理学导论 · Google UX Design' },
-      { label: '在做', text: 'autojot · 一个用游戏讲知识的构想' },
+      { label: '在做', text: '心理学知识分享 · autojot · QiqiStory（筹备中）' },
       { label: '在想', text: '以后开一家自己的小网店' },
       { label: '在攒', text: '旅行手账、照片和手作' },
     ],
@@ -442,6 +424,7 @@ export const ui = {
     'hero.photoAlt': 'Komiu di lereng berumput waktu senja, dengan seekor rusa yang berbaring di belakangnya',
 
     'status.concept': 'Peringkat idea',
+    'status.prep': 'Dalam persediaan',
     'status.wip': 'Sedang berjalan',
     'status.poc': 'Bukti konsep',
     'status.live': 'Sudah dilancarkan',
@@ -454,7 +437,6 @@ export const ui = {
     'notes.lead':
       'Kursus yang sedang saya ambil, dan nota yang saya tulis semasa mengulang kaji. Kebanyakannya untuk diri sendiri, tapi saya kongsikan kalau-kalau ia membantu sesiapa yang sedang belajar perkara yang sama.',
     'notes.pending': 'Belum ditulis lagi — saya akan catat di sini bila ada yang menarik.',
-    'notes.lecturesLabel': 'Sudah disusun',
     'notes.lectureCount': (n: number) => `${n} kuliah`,
     'notes.disclaimer':
       'Ini nota ulang kaji saya sendiri, bukan bahan rasmi kursus, jadi mungkin ada silap. Kalau terjumpa, beritahu saya ya.',
@@ -491,7 +473,7 @@ export const ui = {
     'note.lecture': (n: number) => `Kuliah ${n}`,
     'note.created': 'Disusun pada',
     'note.langNotice':
-      'Nota ini ditulis dalam bahasa Cina, dengan istilah bahasa Inggeris dikekalkan seperti dalam kuliah.',
+      'Kuliah ini belum diterjemahkan, jadi yang dipaparkan ialah nota asal saya dalam bahasa Cina.',
     'note.prev': 'Kuliah sebelumnya',
     'note.next': 'Kuliah seterusnya',
 
@@ -564,15 +546,6 @@ export const ui = {
     'player.secret': 'Tajuk dirahsiakan',
     'nav.menu': 'Menu',
     'notes.tabsAria': 'Kursus',
-    'quiz.title': 'Soalan ulang kaji saya',
-    'quiz.invite': 'Nak cuba?',
-    'quiz.from': (no: string, title: string) => `Daripada kuliah ${no} · ${title}`,
-    'quiz.correct': 'Betul!',
-    'quiz.wrong': (answer: string) => `Hampir — jawapannya ${answer}.`,
-    'quiz.next': 'Soalan lain',
-    'quiz.read': 'Baca kuliah ini',
-    'quiz.langNote': 'Soalan diambil daripada nota saya, jadi buat masa ini dalam bahasa Cina.',
-    'quiz.progress': (i: number, n: number) => `${i} / ${n}`,
     'postcard.label': 'Tulis sesuatu untuk saya',
     'postcard.placeholder': 'Hai Komiu, …',
     'postcard.topicsLabel': 'Tak tahu nak tulis apa? Pilih permulaan:',
@@ -596,7 +569,7 @@ export const ui = {
     'about.sideTitle': 'Kebelakangan ini',
     'about.now': [
       { label: 'Belajar', text: 'Pengenalan Psikologi · Google UX Design' },
-      { label: 'Membuat', text: 'autojot · permainan yang mengajar melalui main' },
+      { label: 'Membuat', text: 'perkongsian ilmu psikologi · autojot · QiqiStory (dalam persediaan)' },
       { label: 'Impian', text: 'membuka kedai dalam talian kecil suatu hari nanti' },
       { label: 'Mengumpul', text: 'jurnal perjalanan, foto dan kraf tangan' },
     ],

@@ -3,9 +3,9 @@ import { render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import Nav from '../Nav.astro';
 import Footer from '../Footer.astro';
-import type { Lang } from '../../i18n/ui';
+import { htmlLang, type Lang } from '../../i18n/ui';
 import { useTranslations, localizedHref } from '../../i18n/utils';
-import { getCourseNotes, noteTitle, lectureNo, type Note } from '../../lib/notes';
+import { getCourseNotes, getTranslation, isTranslationCurrent, displayTitle, lectureNo, type Note } from '../../lib/notes';
 
 interface Props {
   lang: Lang;
@@ -13,9 +13,17 @@ interface Props {
 }
 const { lang, note } = Astro.props;
 const t = useTranslations(lang);
-const { Content } = await render(note);
+
+// 中文页读公开稿（中英混排）；英文、马来文页读对应的翻译稿，整篇都是那种语言。
+// 万一还没翻译，就退回公开稿，并在顶上说明一句。
+const translation = await getTranslation(note, lang);
+if (translation && !isTranslationCurrent(note, translation)) {
+  console.warn(`[notes] ${translation.id} 是照着旧版公开稿翻的，需要重新翻译`);
+}
+const { Content } = await render(translation ?? note);
+const contentLang = translation ? htmlLang[lang] : htmlLang.zh;
 const d = note.data;
-const title = noteTitle(note);
+const title = await displayTitle(note, lang);
 const course = d.course.toUpperCase();
 
 const siblings = await getCourseNotes(note.id.split('/')[0]);
@@ -23,9 +31,11 @@ const idx = siblings.findIndex((n) => n.id === note.id);
 const prev = idx > 0 ? siblings[idx - 1] : undefined;
 const next = idx >= 0 && idx < siblings.length - 1 ? siblings[idx + 1] : undefined;
 const linkOf = (n: Note) => localizedHref(lang, `/notes/${n.id}/`);
+const prevTitle = prev && (await displayTitle(prev, lang));
+const nextTitle = next && (await displayTitle(next, lang));
 
 const backHref = localizedHref(lang, '/#notes');
-const langNotice = t('note.langNotice');
+const langNotice = lang !== 'zh' && !translation ? t('note.langNotice') : '';
 const created = d.created
   ? d.created.toISOString().slice(0, 10).replaceAll('-', '.')
   : undefined;
@@ -33,8 +43,8 @@ const created = d.created
 
 <Base
   lang={lang}
-  title={`${course} · ${lectureNo(note)} ${title.en} — Komiu`}
-  description={`${course} ${title.en}${title.zh ? `（${title.zh}）` : ''}`}
+  title={`${course} · ${lectureNo(note)} ${title.main} — Komiu`}
+  description={`${course} ${title.main}${title.sub ? (lang === 'zh' ? `（${title.sub}）` : ` (${title.sub})`) : ''}`}
 >
   <div class="topwash"></div>
 
@@ -68,7 +78,7 @@ const created = d.created
 
     {langNotice && <p class="lang-notice">{langNotice}</p>}
 
-    <article class="note-prose" lang="zh-Hans">
+    <article class="note-prose" lang={contentLang}>
       <Content />
     </article>
 
@@ -79,7 +89,7 @@ const created = d.created
             <a class="pager__link" href={linkOf(prev)}>
               <span class="pager__dir">← {t('note.prev')}</span>
               <span class="pager__title">
-                {lectureNo(prev)} {noteTitle(prev).en}
+                {lectureNo(prev)} {prevTitle!.main}
               </span>
             </a>
           ) : (
@@ -89,7 +99,7 @@ const created = d.created
             <a class="pager__link pager__link--next" href={linkOf(next)}>
               <span class="pager__dir">{t('note.next')} →</span>
               <span class="pager__title">
-                {lectureNo(next)} {noteTitle(next).en}
+                {lectureNo(next)} {nextTitle!.main}
               </span>
             </a>
           )}
